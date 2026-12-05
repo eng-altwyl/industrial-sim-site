@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الحاسبات والأدلة — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body>
+<script src="js/common.js?v=2760"></script>
+<main class="wrap">
+  <div class="page-title"><div><h1>الحاسبات والأدلة</h1><p>أدوات سريعة للشغل اليومي. النتائج تقديرية للتعلم؛ راجع جداول الشركة المصنعة والكود المعتمد قبل التنفيذ.</p></div>
+    <div class="tabs" id="tabs">
+      <button data-t="cable" class="on">مقطع الكابل</button><button data-t="motor">حماية المحرك</button>
+      <button data-t="bus">البسبار</button><button data-t="faults">أعطال الإنفيرتر</button><button data-t="how">كيف يعمل الإنفيرتر؟</button>
+    </div>
+  </div>
+
+  <div class="card tool" id="cable">
+    <h2>حاسبة مقطع الكابل (نحاس PVC)</h2>
+    <div class="row">
+      <label>القدرة kW <input type="number" id="cP" value="11" step="0.1"></label>
+      <label>الجهد V <input type="number" id="cV" value="400"></label>
+      <label>الأوجه <select id="cPh"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
+      <label>cos φ <input type="number" id="cPf" value="0.85" step="0.01"></label>
+      <label>الكفاءة <input type="number" id="cEff" value="0.9" step="0.01"></label>
+      <label>الطول m <input type="number" id="cL" value="50"></label>
+      <label>هبوط الجهد المسموح % <input type="number" id="cVd" value="3" step="0.5"></label>
+      <label>معامل التخفيض <input type="number" id="cK" value="0.8" step="0.05"></label>
+    </div>
+    <div class="kv" id="cOut" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card tool" id="motor" hidden>
+    <h2>حاسبة حماية المحرك</h2>
+    <div class="row">
+      <label>القدرة kW <input type="number" id="mP" value="7.5" step="0.1"></label>
+      <label>الجهد V <input type="number" id="mV" value="400"></label>
+      <label>cos φ <input type="number" id="mPf" value="0.85" step="0.01"></label>
+      <label>الكفاءة <input type="number" id="mEff" value="0.88" step="0.01"></label>
+      <label>طريقة التشغيل <select id="mSt"><option value="dol">مباشر DOL</option><option value="sd">نجمة / دلتا</option><option value="vfd">إنفيرتر</option></select></label>
+    </div>
+    <div class="kv" id="mOut" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card tool" id="bus" hidden>
+    <h2>حاسبة البسبار النحاسي</h2>
+    <div class="row">
+      <label>التيار A <input type="number" id="bI" value="630"></label>
+      <label>عدد القضبان لكل فاز <select id="bN"><option value="1">1</option><option value="2">2</option></select></label>
+    </div>
+    <div class="kv" id="bOut" style="margin-top:14px"></div>
+    <p class="muted" style="font-size:.85rem">القيم تقريبية لنحاس مطلي عند 35°C. قضيبان متوازيان ≈ 1.7 ضعف قضيب واحد.</p>
+  </div>
+
+  <div class="card tool" id="faults" hidden>
+    <h2>دليل أعطال الإنفيرتر</h2>
+    <input id="fq" placeholder="ابحث بالكود أو الوصف… مثل OC أو حرارة" style="width:100%;margin-bottom:10px">
+    <table><thead><tr><th>الكود الشائع</th><th>العطل</th><th>الأسباب المحتملة</th><th>ماذا تفعل</th></tr></thead><tbody id="fBody"></tbody></table>
+  </div>
+
+  <div class="card tool" id="how" hidden>
+    <h2>كيف يعمل الإنفيرتر؟</h2>
+    <p class="muted">الإنفيرتر يقوّم التيار المتردد إلى مستمر (DC bus ≈ 540 V)، ثم تقطّعه ترانزستورات IGBT بسرعة عالية (PWM) ليخرج جهداً بتردد جديد. ولكي يبقى الفيض المغناطيسي ثابتاً يرفع الجهد مع التردد (V/f ثابت).</p>
+    <svg viewBox="0 0 760 110" class="scene" style="margin:10px 0">
+      <g font-size="14" fill="#e9eefb" text-anchor="middle">
+        <rect x="10" y="30" width="130" height="50" rx="8" fill="#1d2547" stroke="#4a5a8f"/><text x="75" y="60">تغذية 3~ 400V</text>
+        <rect x="200" y="30" width="130" height="50" rx="8" fill="#1d2547" stroke="#4a5a8f"/><text x="265" y="60">مقوّم (ديودات)</text>
+        <rect x="390" y="30" width="110" height="50" rx="8" fill="#1d2547" stroke="#4a5a8f"/><text x="445" y="60">DC bus + مكثفات</text>
+        <rect x="560" y="30" width="110" height="50" rx="8" fill="#1d2547" stroke="#4a5a8f"/><text x="615" y="60">IGBT · PWM</text>
+        <text x="725" y="60">M 3~</text>
+      </g>
+      <path d="M140 55 H200 M330 55 H390 M500 55 H560 M670 55 H705" stroke="#ffb703" stroke-width="3"/>
+    </svg>
+    <label>التردد <input type="range" id="hf" min="5" max="50" value="50"> <b id="hfV"></b></label>
+    <canvas id="hc" width="760" height="220" style="width:100%;margin-top:10px"></canvas>
+  </div>
+</main>
+<script src="js/tools.js?v=2663"></script>
+</body>
+</html>

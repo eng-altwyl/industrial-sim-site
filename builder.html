@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>باني اللوحات — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+<link rel="stylesheet" href="css/lessons.css?v=2701">
+</head>
+<body style="--page:1600px">
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>باني اللوحات</h1><p>اختر قطعك، ركّبها على اللوحة، وصّل الأسلاك كما تريد، ثم شغّل القواطع. المحاكي يحسب الدائرة فعلياً: قصر، فقد فاز، ملف محروق، أوفرلود.</p></div>
+    <div class="row">
+      <select id="examples"><option value="">لوحات جاهزة…</option></select>
+      <button class="btn" id="btnReset">إعادة ضبط الأعطال</button>
+      <button class="btn danger" id="btnClear">لوحة فارغة</button>
+    </div>
+  </div>
+  <div class="fx" style="--cols:170px minmax(0,1fr) 290px">
+    <div class="card palette" id="palette"></div>
+    <div class="card" style="padding:10px">
+      <div class="row" style="margin-bottom:8px">
+        <div class="tabs" id="tools">
+          <button data-tool="wire" class="on">🔌 توصيل</button><button data-tool="meter">📏 فولتميتر</button><button data-tool="ohm">Ω أوميتر</button><button data-tool="clamp">🧲 كلامب</button><button data-tool="megger">🛡 ميجر</button><button data-tool="phase">↻ تتابع الأوجه</button><button data-tool="pen">🖊 قلم فحص</button><button data-tool="why">🔎 لماذا لا يعمل؟</button><button data-tool="size">📐 تغيير مقطع كابل</button><button data-tool="label">🏷 تسمية (بدون سلك)</button>
+        </div>
+        <div class="tabs" id="speed" title="سرعة المحاكاة"><button data-s="1" class="on">▶ عادي</button><button data-s="0.25">🐢 بطيء</button><button data-s="0">⏸ إيقاف مؤقت</button><button data-s="step">⏭ خطوة</button></div>
+        <span class="row" id="colors"></span>
+        <label class="row" style="gap:6px">مقطع الكابل <select id="section"><option value="0.75">0.75mm² (8A)</option><option value="1">1mm² (11A)</option><option value="1.5">1.5mm² (15A)</option><option value="2.5" selected>2.5mm² (21A)</option><option value="4">4mm² (28A)</option><option value="6">6mm² (36A)</option><option value="10">10mm² (50A)</option></select></label>
+      </div>
+      <div class="board-scroll"><svg id="board" viewBox="0 0 1000 680" class="scene panel-board"></svg></div>
+      <p class="muted" style="font-size:.82rem;margin:.5em 0 0">اضغط قطعة من القائمة ثم مكاناً على اللوحة · اسحب القطعة لنقلها · اضغط طرفين لتوصيل سلك · اضغط سلكاً لحذفه · اضغط الأذرع والأزرار لتشغيلها · Delete يحذف القطعة المختارة</p>
+    </div>
+    <div class="grid fx-side">
+      <div class="card fault-box" id="faultBox" hidden></div>
+      <div class="card assist" id="assist"></div>
+      <div class="card"><h3>الخصائص وشرح القطعة</h3><div id="props"></div></div>
+      <div class="card"><h3>القياس</h3><div class="lcd" id="lcd">---</div><div class="muted" id="meterInfo" style="font-size:.85rem">اختر الملتيميتر واضغط طرفين لقياس الجهد، أو الكلامب واضغط سلكاً لقياس التيار.</div></div>
+      <div class="card"><h3>مراقبة النظام</h3><div id="sysmon" class="sysmon"></div><p class="muted" style="font-size:.78rem;margin:.4em 0 0">غيّر الحمل أو مقنن القطع من الخصائص وشاهد أي قطعة تتأثر أولاً. الأحمر على اللوحة = مكان العطل.</p></div>
+      <div class="card"><h3>سجل الأحداث</h3><div id="log" class="log"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/wireboard.js?v=2764"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/electric.js?v=2711"></script>
+<script src="js/panel-examples.js?v=2722"></script>
+<script src="js/part-credits.js?v=2685"></script>
+<script src="js/faults.js?v=2665"></script>
+<script src="js/panel-check.js?v=2664"></script>
+<script src="js/narrate.js?v=2663"></script>
+<script src="js/instruments.js?v=2712"></script>
+<script src="js/sysmon.js?v=2663"></script>
+<script src="js/sheet-io.js?v=2677"></script>
+<script src="js/assist.js?v=2735"></script>
+<script src="js/builder.js?v=2717"></script>
+</body>
+</html>

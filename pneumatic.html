@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الأنظمة الهوائية — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body>
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>الأنظمة الهوائية</h1><p>أسطوانة مزدوجة الفعل مع صمام 5/2. بدّل بين الشكل الواقعي والمخطط وشاهد نفس الدائرة تعمل.</p></div>
+    <div class="tabs" id="view"><button data-v="real" class="on">الشكل الواقعي</button><button data-v="sch">المخطط ISO</button></div>
+  </div>
+  <div class="sim-grid">
+    <div class="card"><svg id="pn" viewBox="0 0 800 460" class="scene"></svg></div>
+    <div class="grid">
+      <div class="card"><h3>التحكم</h3>
+        <div class="row">
+          <button class="pb green" id="y1">Y1<small>تمديد A+</small></button>
+          <button class="pb red" id="y2">Y2<small>سحب A−</small></button>
+          <button class="btn on" id="sup">الكمبروسر يعمل</button>
+          <button class="btn" id="auto">دورة تلقائية</button>
+        </div>
+        <p><label>نوع الصمام <select id="vt"><option value="single">5/2 ملف واحد + نابض</option><option value="double">5/2 ملفين (ذاكرة)</option></select></label></p>
+        <p><label>منظم الضغط <input type="range" id="pr" min="0" max="8" step="0.1" value="6"> <b id="prV">6.0 bar</b></label></p>
+        <p><label>صمام خانق (السرعة) <input type="range" id="th" min="5" max="100" value="60"> <b id="thV">60%</b></label></p>
+      </div>
+      <div class="card"><h3>القراءات</h3>
+        <div class="kv">
+          <div><b id="oPos">0%</b><span>شوط الأسطوانة</span></div>
+          <div><b id="oF">0 N</b><span>قوة الدفع (قطر 32mm)</span></div>
+          <div><b id="oC">0</b><span>عدد الدورات</span></div>
+        </div>
+        <div class="row" style="margin-top:10px"><span class="led amber" id="la0"></span> a0 حساس البداية <span class="led amber" id="la1"></span> a1 حساس النهاية</div>
+        <div id="pmsg" class="msg" style="margin-top:10px">اضغط Y1 لتمديد الأسطوانة.</div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="js/pneumatic.js?v=2686"></script>
+</body>
+</html>

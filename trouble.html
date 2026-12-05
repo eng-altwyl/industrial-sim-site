@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المشاكل الشائعة وحلولها — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body>
+<script src="js/common.js?v=2760"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>المشاكل الشائعة وحلولها</h1><p>دليل الفني في الموقع: لكل مشكلة الأسباب المحتملة مرتبة، وكيف تفحص خطوة بخطوة وبأي جهاز، والحل، ورابط لتتدرب عليها في المحاكي.</p></div>
+  </div>
+  <div class="grid g2 tr-intro">
+    <section class="card"><h3>🦺 السلامة قبل أي فحص</h3><ol id="safety" class="tr-ol"></ol></section>
+    <section class="card"><h3>🧭 طريقة البحث عن أي عطل (6 خطوات)</h3><ol id="method" class="tr-ol"></ol></section>
+  </div>
+  <div class="card tr-bar">
+    <input id="q" type="search" placeholder="ابحث عن عَرَض: يطن، يفصل، لا يسحب، حساس، OC، تسريب..." aria-label="بحث">
+    <div class="tr-cats" id="cats"></div>
+    <small id="count" class="muted"></small>
+  </div>
+  <div id="list" class="tr-list"></div>
+</main>
+<script src="js/trouble-data.js?v=2663"></script>
+<script src="js/trouble.js?v=2663"></script>
+</body>
+</html>

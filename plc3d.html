@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLC ثلاثي الأبعاد — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body style="--page:1600px">
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>التحكم المبرمج PLC — 14 مشهد 3D</h1><p>اختر المشهد، اكتب برنامج Ladder، اضغط RUN وشاهد المصنع يتحرك. لكل مشهد حل جاهز في قائمة الأمثلة. <a href="plc.html" class="muted">(نسخة 2D خفيفة)</a></p></div>
+    <button class="btn on" id="runBtn">RUN ▶</button>
+  </div>
+  <div class="tabs" id="sceneTabs" style="margin-bottom:12px"></div>
+  <div class="sim-grid" style="--cols:minmax(0,1.3fr) minmax(0,1fr)">
+    <div class="grid">
+      <div class="fx-view" id="view3d" style="height:58vh"><div class="fx-stats" id="task"></div></div>
+      <div class="card"><h3>برنامج Ladder</h3><div id="editor"></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>لوحة المشغّل</h3><div class="row" id="ctrls"></div><div class="row" id="sceneCtrls" style="margin-top:8px"></div>
+        <p class="muted" style="font-size:.8rem;margin:.5em 0 0">اختصار: الأرقام 1–8 تضغط أزرار المداخل بالترتيب.</p></div>
+      <div class="card"><h3>المداخل والمخارج</h3><div class="io-list" id="io"></div></div>
+      <div class="card"><h3>شرح القطعة وأطرافها</h3><div id="devInfo"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/plc-lang.js?v=2684"></script>
+<script src="js/plc-explain.js?v=2663"></script>
+<script src="js/ladder-check.js?v=2722"></script><script src="js/ladder-editor.js?v=2765"></script>
+<script src="vendor/three/three.min.js?v=2663"></script>
+<script src="vendor/three/OrbitControls.js?v=2663"></script>
+<script src="js/kit3d.js?v=2663"></script>
+<script src="js/scenes3d.js?v=2663"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/plc3d.js?v=2707"></script>
+<script src="js/rec-video.js?v=2683"></script>
+</body>
+</html>

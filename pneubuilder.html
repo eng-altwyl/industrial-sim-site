@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>باني الدوائر الهوائية — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body style="--page:1700px">
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>باني الدوائر الهوائية</h1><p>ركّب الكمبروسر والصمامات والأسطوانات برموز ISO، ووصّلها بالخراطيم، ثم شغّل: الخرطوم الأزرق عليه ضغط، والأسطوانات تتحرك حسب توصيلك.</p></div>
+    <div class="row">
+      <select id="examples"><option value="">دوائر جاهزة…</option></select>
+      <button class="btn danger" id="btnClear">ورقة فارغة</button>
+    </div>
+  </div>
+  <div class="fx" style="--cols:190px minmax(0,1fr) 300px">
+    <div class="card palette" id="palette"></div>
+    <div class="card" style="padding:10px">
+      <div class="row" style="margin-bottom:8px">
+        <div class="tabs" id="speed"><button data-s="1" class="on">▶ عادي</button><button data-s="0.25">🐢 بطيء</button><button data-s="0">⏸ إيقاف مؤقت</button><button data-s="step">⏭ خطوة</button></div>
+      </div>
+      <div class="board-scroll"><svg id="sheet" viewBox="0 0 1100 760" class="sch pn"></svg></div>
+      <p class="muted" style="font-size:.82rem;margin:.5em 0 0">اضغط رمزاً ثم مكاناً على الورقة · اسحب لنقله · اضغط منفذين لتوصيل خرطوم · اضغط خرطوماً لحذفه · اضغط زر الصمام أو ذراعه لتشغيله، والكمبروسر لتشغيله أو إطفائه · صمام البكرة: اكتب في خصائصه رقم الأسطوانة (A1) والنهاية a0 أو a1</p>
+    </div>
+    <div class="grid fx-side">
+      <div class="card assist" id="assist"></div>
+      <div class="card"><h3>الخصائص وشرح القطعة</h3><div id="props"></div></div>
+      <div class="card"><h3>كيف تعمل الدائرة؟</h3><div id="log" class="log"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/wireboard.js?v=2764"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/pneu.js?v=2686"></script>
+<script src="js/assist.js?v=2735"></script>
+<script src="js/pneubuilder.js?v=2762"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورشة الـ PLC — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body style="--page:1600px">
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>ورشة الـ PLC</h1><p>18 تمريناً عملياً من أكثر ما يُطلب في سوق العمل ومقابلات التوظيف: من زر يشغّل لمبة إلى إشارة المرور وخزان المياه والمكبس باليدين وخلاط الدفعات والنجمة/دلتا. ركّب الدائرة بيدك وبرمجها، والمساعد يضيء لك الطرفين في كل خطوة ويشرح لماذا.</p>
+      <p class="tip">📘 <b>جديد على الـ PLC؟ ابدأ بالنظري (حوالي 20 دقيقة) ثم ارجع وطبّق:</b> <a href="lesson.html?id=pb1">ما هو الـ PLC؟</a> ← <a href="lesson.html?id=pb6">توصيل المداخل والمخارج</a> ← <a href="lesson.html?id=p1">لغة Ladder: AND و OR و NOT</a> ← <a href="ladder-guide.html">دليل Ladder</a></p></div>
+    <div class="tabs" id="projects"></div>
+  </div>
+
+  <div class="grid vcols" style="--cols:minmax(300px,380px) minmax(0,1fr)">
+    <div class="card" id="pj"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0">اللوحة</h3>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><span class="row" id="colors"></span>
+          <button class="btn sm" id="btnPower" type="button">⚡ وصّل القدرة لي</button><button class="btn sm" id="btnClear" type="button">امسح الأسلاك</button><button class="btn sm" id="btnReset" type="button">إعادة ضبط</button></div>
+      </div>
+      <div id="guide" class="lab-guide"></div>
+      <div class="board-scroll"><svg id="wiring" viewBox="0 0 1060 640" class="scene panel-board"></svg></div>
+      <div id="lmsg" class="msg" style="margin-top:8px">ارفع القاطعين Q1 و Q2 بالضغط عليهما، ثم اضغط الأزرار لتجرّب.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h3 style="margin:0">البرنامج (Ladder)</h3>
+      <div class="row" style="gap:6px"><button class="btn sm pri" id="btnTest" type="button">▶ اختبر عملي</button><button class="btn sm" id="btnSol" type="button" hidden>💡 اعرض الحل النموذجي</button></div>
+    </div>
+    <div id="kit" class="kit"></div>
+    <div id="result"></div>
+    <div id="editor"></div>
+  </div>
+</main>
+<script src="js/wireboard.js?v=2764"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/electric.js?v=2711"></script>
+<script src="js/plc-part.js?v=2749"></script>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/plc-lang.js?v=2684"></script>
+<script src="js/plc-explain.js?v=2663"></script>
+<script src="js/ladder-check.js?v=2722"></script>
+<script src="js/ladder-editor.js?v=2765"></script>
+<script src="js/plclab-core.js?v=2761"></script>
+<script src="js/plclab.js?v=2765"></script>
+</body>
+</html>

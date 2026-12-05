@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مصادر الصور — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+<link rel="stylesheet" href="css/lessons.css?v=2701">
+</head>
+<body>
+<script src="js/common.js?v=2760"></script>
+<main class="wrap">
+  <div class="page-title"><div><h1>مصادر الصور وتراخيصها</h1>
+    <p>صور القطع الحقيقية في الدروس والتمارين من موقع Wikimedia Commons، وكلها بتراخيص حرة تسمح بإعادة الاستخدام مع ذكر المصدر. نشكر أصحابها. اضغط اسم المصوّر لفتح صفحة الصورة الأصلية والترخيص.</p></div></div>
+  <div class="cr-grid" id="list"></div>
+</main>
+<footer>مختبر التحكم الصناعي · مسار تعليمي مجاني يعمل في المتصفح</footer>
+<script src="js/part-credits.js?v=2685"></script>
+<script>
+  // One row per photo: thumbnail, author (link to the Commons file page) and licence.
+  (() => {
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const safe = u => (/^https:\/\/commons\.wikimedia\.org\//.test(u) ? u : '#');
+    document.getElementById('list').innerHTML = Object.entries(window.PART_CREDITS || {}).map(([k, c]) =>
+      `<div class="cr-item"><img src="img/parts/${esc(k)}.webp" alt="" loading="lazy"><div><a href="${esc(safe(c.u))}" target="_blank" rel="noopener" dir="ltr">${esc(c.a)}</a><br><small dir="ltr">${esc(c.l)}</small></div></div>`).join('');
+  })();
+</script>
+</body>
+</html>

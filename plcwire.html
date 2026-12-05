@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استوديو توصيل PLC — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body style="--page:1700px">
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>استوديو توصيل PLC</h1><p>اكتب البرنامج، اختر جهاز كل مدخل ومخرج، واختر الشركة: يُترجم البرنامج لعناوينها وتُبنى اللوحة ثلاثية الأبعاد بأسلاكها مرتبة داخل القنوات.</p></div>
+    <div class="row"><div class="tabs" id="brands"></div><button class="btn on" id="runBtn">RUN ▶</button></div>
+  </div>
+
+  <div class="sim-grid" style="--cols:minmax(0,1.6fr) minmax(0,1fr)">
+    <div class="grid">
+      <div class="fx-view" id="view3d" style="height:64vh"><div class="fx-stats" id="model"></div>
+        <div class="fx-help">اسحب للدوران · العجلة للتقريب · اضغط على زر أو حساس في المشهد لتشغيله</div></div>
+      <div class="card"><h3>برنامج Ladder</h3><div id="editor"></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>المداخل والمخارج والأجهزة</h3><p class="muted" style="font-size:.82rem;margin:0 0 .5em">لإضافة قطعة أو تغييرها اختر جهازاً من القائمة، ولحذفها اختر «لا شيء». اضغط ℹ لشرحها.</p><table class="io-table"><thead><tr><th>العنوان</th><th>طرف الشركة</th><th>الجهاز</th><th>الاسم</th><th></th></tr></thead><tbody id="ioTable"></tbody></table></div>
+      <div class="card"><h3>شرح القطعة وأطرافها</h3><div id="devInfo"></div></div>
+      <div class="card"><h3>لوحة المشغّل</h3><div class="row" id="ops"></div></div>
+      <div class="card"><h3>البرنامج بعناوين الشركة</h3><pre class="xlate" id="xlate"></pre></div>
+      <div class="card"><h3>جدول التوصيل</h3><table class="io-table"><thead><tr><th>#</th><th>من</th><th>إلى</th><th>اللون</th></tr></thead><tbody id="wireList"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/plc-lang.js?v=2684"></script>
+<script src="js/plc-explain.js?v=2663"></script>
+<script src="js/ladder-check.js?v=2722"></script><script src="js/ladder-editor.js?v=2765"></script>
+<script src="vendor/three/three.min.js?v=2663"></script>
+<script src="vendor/three/OrbitControls.js?v=2663"></script>
+<script src="js/kit3d.js?v=2663"></script>
+<script src="js/plcbrands.js?v=2663"></script>
+<script src="js/plc-programs.js?v=2683"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/plcwire.js?v=2709"></script>
+<script src="js/rec-video.js?v=2683"></script>
+</body>
+</html>

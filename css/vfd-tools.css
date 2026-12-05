@@ -1,0 +1,14 @@
+/* Inverter page: smart diagnosis panel (js/vfd.js). The on-board meter and probe styles come from css/style.css. */
+.vdiag{margin-top:16px}
+.dg-sum{display:inline-block;margin-inline-start:8px;font-size:.8rem;padding:3px 10px;border-radius:999px;vertical-align:middle;font-weight:700}
+.dg-sum.ok{background:#dcfce7;color:#166534}.dg-sum.warn{background:#fef3c7;color:#92400e}.dg-sum.bad{background:#fee2e2;color:#991b1b}
+.dg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.dg-it{background:#fff;border:1px solid var(--line,#e5e7eb);border-inline-start:5px solid #22c55e;border-radius:12px;padding:10px 12px;cursor:pointer;transition:.15s}
+.dg-it.warn{border-inline-start-color:#F79C0C}.dg-it.bad{border-inline-start-color:#ef4444}
+.dg-it:hover,.dg-it.on{box-shadow:0 0 0 2px #045BCC55}
+.dg-it>b{display:block;margin-bottom:6px}
+.dg-it dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.86rem;line-height:1.65}
+.dg-it dt{color:var(--mut,#64748b);font-weight:700;white-space:nowrap}.dg-it dd{margin:0}
+.dg-it small{display:block;margin-top:6px;color:#045BCC;font-size:.75rem}
+.dg-it p{margin:.3em 0 0;font-size:.88rem}
+@media (max-width:560px){.dg-it dl{grid-template-columns:1fr}}

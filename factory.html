@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مصنع ثلاثي الأبعاد — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body style="--page:1600px">
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>مصنع ثلاثي الأبعاد</h1><p>صمّم خط الإنتاج بقطع حقيقية الشكل، اربطها بعناوين PLC، واكتب برنامج Ladder وشاهد المصنع يشتغل.</p></div>
+    <div class="row">
+      <button class="btn pri" id="btnRun">▶ تشغيل المحاكاة</button>
+      <button class="btn" id="btnExample">خط الفرز الجاهز</button>
+      <button class="btn danger" id="btnClear">مسح التصميم</button>
+      <button class="btn" id="btnExport">تصدير</button>
+      <button class="btn" id="btnImport">استيراد</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="fx">
+    <div class="card palette" id="palette"></div>
+    <div class="fx-view" id="view3d">
+      <div class="fx-stats" id="stats"></div>
+      <div class="fx-help">اختر قطعة ثم اضغط على الأرضية · R تدوير · Del حذف · Esc إلغاء · اسحب القطعة لنقلها · الزر الأيسر للدوران والعجلة للتكبير</div>
+      <div class="fx-hint" id="hint"></div>
+    </div>
+    <div class="grid fx-side">
+      <div class="card"><h3>الخصائص وشرح القطعة</h3><div id="props"></div></div>
+      <div class="card"><h3>لوحة المشغّل</h3><div class="row" id="panel"></div></div>
+      <div class="card"><h3>المداخل والمخارج</h3><div class="io-list" id="io"></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px"><h3>برنامج Ladder للمصنع</h3><div id="editor"></div></div>
+</main>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/plc-lang.js?v=2684"></script>
+<script src="js/plc-explain.js?v=2663"></script>
+<script src="js/ladder-check.js?v=2722"></script><script src="js/ladder-editor.js?v=2765"></script>
+<script src="vendor/three/three.min.js?v=2663"></script>
+<script src="vendor/three/OrbitControls.js?v=2663"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/factory.js?v=2707"></script>
+<script src="js/rec-video.js?v=2683"></script>
+</body>
+</html>

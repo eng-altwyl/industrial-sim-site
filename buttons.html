@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أشكال الأزرار — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+<style>
+/* Button looks after six public design systems, written from scratch for comparison. Scoped per section. */
+.bx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:16px}
+.bx h2{display:flex;align-items:center;gap:10px;font-size:1.25rem;margin:0 0 4px}
+.bx h2 .tag{font-size:.8rem;font-weight:600;background:var(--red);color:#fff;border-radius:999px;padding:2px 10px}
+.bx .src{font-size:.85rem;color:var(--mut);margin:0 0 12px}
+.bx .rowb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.bx .lbl{font-size:.75rem;color:var(--mut);width:100%;margin-top:6px}
+.bx .stage{border-radius:14px;padding:14px}
+.bx button{font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;transition:all .15s ease}
+.bx button:disabled{cursor:not-allowed}
+.bx button:focus-visible{outline:3px solid #2563eb55;outline-offset:2px}
+
+/* A. Material 3 (Google): pill shape, 40px, tonal and elevated variants */
+.m3 .stage{background:#FEF7FF}
+.m3 button{height:40px;padding:0 24px;border-radius:999px;font-size:14px;font-weight:500;letter-spacing:.1px;border:0}
+.m3 .filled{background:#B3261E;color:#fff}.m3 .filled:hover{box-shadow:0 1px 3px #0004;background:#a3221b}
+.m3 .tonal{background:#FFDAD6;color:#410002}.m3 .tonal:hover{box-shadow:0 1px 3px #0003}
+.m3 .elev{background:#F7F2FA;color:#B3261E;box-shadow:0 1px 3px #0003}.m3 .elev:hover{box-shadow:0 2px 6px #0003}
+.m3 .outl{background:transparent;color:#B3261E;border:1px solid #79747E}.m3 .outl:hover{background:#B3261E14}
+.m3 .text{background:transparent;color:#B3261E;padding:0 12px}.m3 .text:hover{background:#B3261E14}
+.m3 button:disabled{background:#1D1B201F;color:#1D1B2061;box-shadow:none;border-color:transparent}
+.m3 .fab{width:56px;height:56px;padding:0;border-radius:16px;background:#FFDAD6;color:#410002;font-size:22px;box-shadow:0 3px 6px #0003}
+.m3 .sm{height:32px;padding:0 16px;font-size:13px}.m3 .lg{height:48px;padding:0 28px;font-size:16px}
+
+/* B. Bootstrap 5: 6px radius, solid and outline colour variants */
+.bs .stage{background:#fff;border:1px solid #dee2e6}
+.bs button{height:38px;padding:0 12px;border-radius:6px;font-size:16px;font-weight:400;border:1px solid transparent}
+.bs .p{background:#dc3545;border-color:#dc3545;color:#fff}.bs .p:hover{background:#bb2d3b}
+.bs .s{background:#6c757d;border-color:#6c757d;color:#fff}.bs .s:hover{background:#5c636a}
+.bs .ok{background:#198754;border-color:#198754;color:#fff}.bs .ok:hover{background:#157347}
+.bs .o{background:transparent;border-color:#dc3545;color:#dc3545}.bs .o:hover{background:#dc3545;color:#fff}
+.bs .l{background:transparent;color:#0d6efd;text-decoration:underline}
+.bs button:disabled{opacity:.65}
+.bs .sm{height:31px;padding:0 8px;font-size:14px;border-radius:4px}.bs .lg{height:48px;padding:0 16px;font-size:20px;border-radius:8px}
+
+/* C. Tailwind UI / shadcn: 6px radius, crisp borders, subtle shadow */
+.tw .stage{background:#fff;border:1px solid #e4e4e7}
+.tw button{height:40px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:500;border:1px solid transparent}
+.tw .p{background:#18181b;color:#fafafa}.tw .p:hover{background:#27272a}
+.tw .r{background:#dc2626;color:#fff;box-shadow:0 1px 2px #0000000d}.tw .r:hover{background:#b91c1c}
+.tw .s{background:#f4f4f5;color:#18181b}.tw .s:hover{background:#e4e4e7}
+.tw .o{background:#fff;border-color:#e4e4e7;color:#18181b;box-shadow:0 1px 2px #0000000d}.tw .o:hover{background:#f4f4f5}
+.tw .g{background:transparent;color:#18181b}.tw .g:hover{background:#f4f4f5}
+.tw .lk{background:transparent;color:#18181b;text-decoration:underline;text-underline-offset:4px}
+.tw button:disabled{opacity:.5}
+.tw .sm{height:36px;padding:0 12px;font-size:13px}.tw .lg{height:44px;padding:0 32px}
+
+/* D. Apple HIG (iOS): large rounded, filled / tinted / gray, 50px prominent */
+.ios .stage{background:#F2F2F7}
+.ios button{height:44px;padding:0 20px;border-radius:12px;font-size:17px;font-weight:600;border:0}
+.ios .f{background:#FF3B30;color:#fff}.ios .f:active{opacity:.7}
+.ios .t{background:#FF3B3026;color:#FF3B30}.ios .t:active{opacity:.7}
+.ios .g{background:#7878801F;color:#FF3B30}.ios .g:active{opacity:.7}
+.ios .pl{background:transparent;color:#FF3B30;font-weight:400}.ios .pl:active{opacity:.5}
+.ios .big{width:100%;height:50px;border-radius:14px}
+.ios button:disabled{background:#7878801F;color:#3C3C4361}
+.ios .sm{height:34px;padding:0 14px;font-size:15px;border-radius:999px}
+
+/* E. Microsoft Fluent 2: 4px radius, compact, neutral outline */
+.fl .stage{background:#fff;border:1px solid #e0e0e0}
+.fl button{height:32px;min-width:96px;padding:0 12px;border-radius:4px;font-size:14px;font-weight:600;border:1px solid #d1d1d1;background:#fff;color:#242424}
+.fl button:hover{background:#f5f5f5;border-color:#c7c7c7}
+.fl .p{background:#C50F1F;border-color:transparent;color:#fff}.fl .p:hover{background:#A80000}
+.fl .sub{border-color:transparent;background:transparent}.fl .sub:hover{background:#f5f5f5}
+.fl .tr{border-color:transparent;background:transparent;color:#C50F1F;min-width:0}
+.fl button:disabled{background:#f0f0f0;color:#bdbdbd;border-color:#e0e0e0}
+.fl .lg{height:40px;font-size:16px;padding:0 16px}
+
+/* F. Ant Design: 6px radius, primary / default / dashed / text / link */
+.ant .stage{background:#fff;border:1px solid #f0f0f0}
+.ant button{height:32px;padding:0 15px;border-radius:6px;font-size:14px;font-weight:400;border:1px solid #d9d9d9;background:#fff;color:#000000e0;box-shadow:0 2px 0 #00000005}
+.ant button:hover{color:#ff4d4f;border-color:#ff4d4f}
+.ant .p{background:#ff4d4f;border-color:#ff4d4f;color:#fff;box-shadow:0 2px 0 #ff26261a}.ant .p:hover{background:#ff7875;border-color:#ff7875;color:#fff}
+.ant .d{border-style:dashed}
+.ant .t{border-color:transparent;box-shadow:none}.ant .t:hover{background:#0000000f;color:#000000e0;border-color:transparent}
+.ant .lk{border-color:transparent;box-shadow:none;color:#ff4d4f}
+.ant .rd{border-radius:999px}
+.ant button:disabled{background:#0000000a;color:#00000040;border-color:#d9d9d9;box-shadow:none}
+.ant .lg{height:40px;padding:0 15px;font-size:16px;border-radius:8px}.ant .sm{height:24px;padding:0 7px;border-radius:4px}
+</style>
+</head>
+<body>
+<script src="js/common.js?v=2760"></script>
+<main class="wrap">
+  <div class="page-title"><div><h1>أشكال الأزرار</h1><p>ستة أنماط من أشهر أنظمة التصميم العالمية بألوان الموقع. اضغط ومرّر على الأزرار لترى حالاتها، ثم اختر الحرف الذي يعجبك (أ، ب، ج...) لأطبّقه على كل الموقع.</p></div></div>
+  <div class="bx-grid">
+
+    <section class="card bx m3"><h2><span class="tag">أ</span> Material 3 — Google</h2><p class="src">حواف دائرية كاملة، ألوان هادئة، ويستخدم في Android وتطبيقات Google.</p>
+      <div class="stage">
+        <div class="rowb"><button class="filled">▶ تشغيل</button><button class="tonal">إعادة ضبط</button><button class="elev">تصدير</button></div>
+        <div class="rowb"><button class="outl">استيراد</button><button class="text">إلغاء</button><button class="filled" disabled>معطّل</button><button class="fab" aria-label="إضافة">+</button></div>
+        <span class="lbl">الأحجام</span><div class="rowb"><button class="filled sm">صغير</button><button class="filled">عادي</button><button class="filled lg">كبير</button></div>
+      </div></section>
+
+    <section class="card bx bs"><h2><span class="tag">ب</span> Bootstrap 5</h2><p class="src">أشهر مكتبة مواقع. زوايا خفيفة، ألوان واضحة لكل معنى.</p>
+      <div class="stage">
+        <div class="rowb"><button class="p">▶ تشغيل</button><button class="s">إعادة ضبط</button><button class="ok">حفظ</button></div>
+        <div class="rowb"><button class="o">مسح اللوحة</button><button class="l">رابط</button><button class="p" disabled>معطّل</button></div>
+        <span class="lbl">الأحجام</span><div class="rowb"><button class="p sm">صغير</button><button class="p">عادي</button><button class="p lg">كبير</button></div>
+      </div></section>
+
+    <section class="card bx tw"><h2><span class="tag">ج</span> Tailwind UI / shadcn</h2><p class="src">نمط المواقع الحديثة (Vercel وكثير من الشركات الناشئة). نظيف وحاد.</p>
+      <div class="stage">
+        <div class="rowb"><button class="p">▶ تشغيل</button><button class="r">مسح اللوحة</button><button class="s">إعادة ضبط</button></div>
+        <div class="rowb"><button class="o">تصدير</button><button class="g">إلغاء</button><button class="lk">رابط</button><button class="p" disabled>معطّل</button></div>
+        <span class="lbl">الأحجام</span><div class="rowb"><button class="p sm">صغير</button><button class="p">عادي</button><button class="p lg">كبير</button></div>
+      </div></section>
+
+    <section class="card bx ios"><h2><span class="tag">د</span> Apple — iOS</h2><p class="src">نمط iPhone: أزرار كبيرة مريحة للإصبع، وتعتيم خفيف عند الضغط.</p>
+      <div class="stage">
+        <div class="rowb"><button class="f">▶ تشغيل</button><button class="t">إعادة ضبط</button><button class="g">تصدير</button><button class="pl">إلغاء</button></div>
+        <div class="rowb"><button class="f big">ابدأ المسار</button></div>
+        <span class="lbl">الأحجام والمعطّل</span><div class="rowb"><button class="f sm">صغير</button><button class="f">عادي</button><button class="f" disabled>معطّل</button></div>
+      </div></section>
+
+    <section class="card bx fl"><h2><span class="tag">هـ</span> Fluent 2 — Microsoft</h2><p class="src">نمط Windows و Office: مضغوط، زوايا صغيرة، مناسب للأدوات الكثيرة.</p>
+      <div class="stage">
+        <div class="rowb"><button class="p">▶ تشغيل</button><button>إعادة ضبط</button><button class="sub">تصدير</button><button class="tr">رابط</button></div>
+        <div class="rowb"><button class="p" disabled>معطّل</button><button disabled>معطّل</button></div>
+        <span class="lbl">الأحجام</span><div class="rowb"><button class="p">عادي</button><button class="p lg">كبير</button></div>
+      </div></section>
+
+    <section class="card bx ant"><h2><span class="tag">و</span> Ant Design</h2><p class="src">نمط لوحات التحكم والأنظمة الإدارية (Alibaba). عملي ومرتب.</p>
+      <div class="stage">
+        <div class="rowb"><button class="p">▶ تشغيل</button><button>إعادة ضبط</button><button class="d">+ إضافة قطعة</button></div>
+        <div class="rowb"><button class="t">إلغاء</button><button class="lk">رابط</button><button class="p rd">دائري</button><button class="p" disabled>معطّل</button></div>
+        <span class="lbl">الأحجام</span><div class="rowb"><button class="p sm">صغير</button><button class="p">عادي</button><button class="p lg">كبير</button></div>
+      </div></section>
+
+  </div>
+  <section class="card" style="margin-top:16px"><h3>النمط الحالي في الموقع</h3><p class="muted">هذه أزرار الموقع الآن (النمط ج: Tailwind / shadcn).</p>
+    <div class="row"><button class="btn pri">▶ تشغيل</button><button class="btn">إعادة ضبط</button><button class="btn danger">مسح اللوحة</button><button class="btn on">يعمل</button><button class="btn sm">صغير</button><button class="btn" disabled>معطّل</button></div>
+  </section>
+</main>
+</body>
+</html>

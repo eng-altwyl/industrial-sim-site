@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رسم المخططات — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2765">
+</head>
+<body>
+<script src="js/common.js?v=2760"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>رسم المخططات</h1><p>ارسم مخطط التحكم بالكونتاكتورات والأزرار، اضغط Simulate، وراقب مخطط القدرة والمحرك.</p></div>
+    <div class="row">
+      <label>مخطط القدرة <select id="mode">
+        <option value="dol">تشغيل مباشر DOL</option>
+        <option value="fr">عكس حركة (أمامي/خلفي)</option>
+        <option value="sd">نجمة / دلتا</option>
+      </select></label>
+      <button class="btn" id="simBtn">■ إيقاف المحاكاة</button>
+    </div>
+  </div>
+  <div class="sim-grid">
+    <div class="card"><h3>مخطط التحكم</h3><div id="editor"></div></div>
+    <div class="grid">
+      <div class="card"><h3>مخطط القدرة</h3><svg id="power" viewBox="0 0 360 430" class="scene"></svg><div id="pmsg" class="msg" style="margin-top:8px"></div></div>
+      <div class="card"><h3>باب اللوحة</h3>
+        <div class="row">
+          <button class="pb red" data-b="S0">إيقاف<small>S0</small></button>
+          <button class="pb green" data-b="S1">تشغيل<small>S1</small></button>
+          <button class="pb green" data-b="S2">تشغيل 2 / عكس<small>S2</small></button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sm" id="tripF1">محاكاة فصل الأوفرلود F1</button>
+          <button class="btn sm" id="resetQ1">إعادة تشغيل القاطع Q1</button>
+        </div>
+        <div class="io-list" id="io" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/plc-lang.js?v=2684"></script>
+<script src="js/plc-explain.js?v=2663"></script>
+<script src="js/ladder-check.js?v=2722"></script><script src="js/ladder-editor.js?v=2765"></script>
+<script src="js/diagram.js?v=2663"></script>
+</body>
+</html>
