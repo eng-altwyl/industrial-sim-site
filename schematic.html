@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محرر المخططات — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2787">
+</head>
+<body style="--page:1700px">
+<script src="js/common.js?v=2787"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>محرر المخططات الكهربائية</h1><p>ارسم دائرة القدرة والتحكم برموز IEC، وسمِّ الملف والتلامسات بنفس الاسم (K1) ليتحركوا معاً، ثم شغّل وشاهد التيار يسري في المخطط خطوة بخطوة.</p></div>
+    <div class="row">
+      <select id="examples"><option value="">مخططات جاهزة…</option></select>
+      <button class="btn" id="btnReset">إعادة ضبط الأعطال</button>
+      <button class="btn danger" id="btnClear">ورقة فارغة</button>
+    </div>
+  </div>
+  <div class="fx" style="--cols:180px minmax(0,1fr) 300px">
+    <div class="card palette" id="palette"></div>
+    <div class="card" style="padding:10px">
+      <div class="row" style="margin-bottom:8px">
+        <div class="tabs" id="tools"><button data-tool="wire" class="on">✏️ توصيل</button><button data-tool="meter">📏 فولتميتر</button><button data-tool="ohm">Ω أوميتر</button><button data-tool="phase">↻ تتابع الأوجه</button><button data-tool="pen">🖊 قلم فحص</button><button data-tool="why">🔎 لماذا لا يعمل؟</button><button data-tool="label">🏷 تسمية (بدون سلك)</button></div>
+        <div class="tabs" id="speed"><button data-s="1" class="on">▶ عادي</button><button data-s="0.25">🐢 بطيء</button><button data-s="0">⏸ إيقاف مؤقت</button><button data-s="step">⏭ خطوة</button></div>
+      </div>
+      <div class="board-scroll"><svg id="sheet" viewBox="0 0 1100 760" class="sch"></svg></div>
+      <p class="muted" style="font-size:.82rem;margin:.5em 0 0">اضغط رمزاً من القائمة ثم مكاناً على الورقة · اسحب الرمز لنقله · اضغط طرفين للتوصيل · اضغط سلكاً لحذفه · اضغط رأس الزر أو ذراع القاطع لتشغيله · الخط الأحمر = عليه فاز، الأزرق = نيوترال</p>
+    </div>
+    <div class="grid fx-side">
+      <div class="card assist" id="assist"></div>
+      <div class="card"><h3>الخصائص وشرح القطعة</h3><div id="props"></div></div>
+      <div class="card"><h3>القياس</h3><div class="lcd" id="lcd">---</div><div class="muted" id="meterInfo" style="font-size:.85rem">اختر الملتيميتر واضغط طرفين.</div></div>
+      <div class="card"><h3>كيف تعمل الدائرة؟</h3><div id="log" class="log"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/wireboard.js?v=2764"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/electric.js?v=2711"></script>
+<script src="js/symbols.js?v=2663"></script>
+<script src="js/narrate.js?v=2663"></script>
+<script src="js/instruments.js?v=2712"></script>
+<script src="js/sheet-io.js?v=2677"></script>
+<script src="js/assist.js?v=2787"></script>
+<script src="js/schematic.js?v=2709"></script>
+</body>
+</html>

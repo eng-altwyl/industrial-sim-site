@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي PLC — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2787">
+</head>
+<body>
+<script src="js/common.js?v=2787"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>التحكم المبرمج PLC</h1><p>اكتب برنامج Ladder، شغّل الـ PLC، وشاهد المشهد يتحرك حسب برنامجك.</p></div>
+    <div class="row"><div class="tabs" id="sceneTabs"></div><button class="btn on" id="runBtn">RUN ▶</button></div>
+  </div>
+  <div class="sim-grid">
+    <div class="card"><h3>برنامج Ladder</h3><div id="editor"></div></div>
+    <div class="grid">
+      <div class="card"><div id="scene"></div><p class="muted" id="task" style="margin:.6em 0 0"></p></div>
+      <div class="card"><h3>لوحة المشغّل</h3><div class="row" id="ctrls"></div></div>
+      <div class="card"><h3>المداخل والمخارج</h3><div class="io-list" id="io"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/plc-lang.js?v=2769"></script>
+<script src="js/plc-explain.js?v=2663"></script>
+<script src="js/ladder-check.js?v=2722"></script><script src="js/ladder-editor.js?v=2770"></script>
+<script src="js/scenes.js?v=2663"></script>
+<script src="js/plc.js?v=2686"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل Ladder — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2787">
+</head>
+<body>
+<script src="js/common.js?v=2787"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>دليل Ladder المبسّط</h1><p>كل تعليمة في سطر واحد من الشرح ومثال حيّ. اضغط مع الاستمرار على أزرار المداخل وشاهد التيار يمرّ في السطر (الأخضر = مغلق ويمرّ فيه التيار).</p></div>
+    <div class="row"><a class="btn pri" href="lab.html">ابدأ التمارين في مختبر التفكير</a><a class="btn" href="plc.html">جرّبها في محاكي PLC</a></div>
+  </div>
+  <div class="card lg-basics">
+    <h3>قبل أن تبدأ: كيف يُقرأ سطر Ladder؟</h3>
+    <p>السطر يشبه دائرة كهربائية بين خطين: الخط الأيسر هو المصدر، والتيار يمشي يميناً عبر التلامسات حتى يصل إلى الخرج في آخر السطر. الـ PLC يقرأ كل المداخل، ثم ينفّذ الأسطر من الأعلى إلى الأسفل، ثم يكتب المخارج، ويعيد ذلك عشرات المرات في الثانية. هذه هي دورة المسح (Scan).</p>
+    <p class="muted">العناوين: I = مدخل (زر، حساس) · Q = مخرج (لمبة، كونتاكتور) · M = ذاكرة داخلية · T = مؤقت · C = عداد.</p>
+  </div>
+  <nav class="lg-toc" id="toc"></nav>
+  <div class="lg-list" id="list"></div>
+</main>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/ladder-guide.js?v=2721"></script>
+</body>
+</html>

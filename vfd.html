@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي الإنفيرترات — مختبر التحكم الصناعي</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2787">
+<link rel="stylesheet" href="css/vfd-tools.css?v=2674">
+</head>
+<body style="--page:1600px">
+<script src="js/common.js?v=2787"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap">
+  <div class="page-title">
+    <div><h1>الإنفيرترات الصناعية</h1><p>اختر الشركة، وصّل القدرة والمحرك وأطراف التحكم، ثم برمج الجهاز من شاشته بنفس أرقام بارامتراته وأكواد أعطاله.</p></div>
+    <div class="tabs" id="brands"></div>
+  </div>
+
+  <div class="grid vcols" style="--cols:minmax(280px,330px) minmax(0,1fr)">
+    <div class="card">
+      <div class="vfd" id="face">
+        <div class="brand"><b id="bName"></b><small id="bModel"></small><span class="pwr" id="pwr">● OFF</span></div>
+        <div class="leds">
+          <span><i class="led" id="lRun"></i>RUN</span><span><i class="led" id="lFwd"></i>FWD</span><span><i class="led" id="lRev"></i>REV</span>
+          <span><i class="led amber" id="lHz"></i>Hz</span><span><i class="led amber" id="lA"></i>A</span><span><i class="led amber" id="lRpm"></i>rpm</span><span><i class="led amber" id="lV"></i>V</span>
+        </div>
+        <div class="seg" id="disp"><div id="d1" class="d1"></div><div id="d2"></div></div>
+        <div class="vkeys" id="keys"></div>
+      </div>
+      <div class="card assist" id="vguide" style="margin-top:10px"></div>
+      <div id="vmsg" class="msg" style="margin-top:10px">الإنفيرتر موصول ومغذّى. اضغط ▲ لرفع التردد ثم زر التشغيل.</div>
+      <details class="keyhelp"><summary>وظيفة كل زر</summary><ul>
+        <li><b>القائمة:</b> يفتح قائمة البارامترات، ويرجع منها للشاشة الرئيسية، ويلغي التعديل.</li>
+        <li><b>▲ ▼:</b> في الشاشة الرئيسية يغيّران التردد، وفي القائمة ينتقلان بين البارامترات، وأثناء التعديل يغيّران القيمة. اضغط مطوّلاً للتسريع.</li>
+        <li><b>تأكيد:</b> يفتح البارامتر للتعديل ثم يحفظ القيمة.</li>
+        <li><b>عرض/خانة:</b> في الشاشة الرئيسية يبدّل بين Hz و A و rpm و V. أثناء التعديل يجعل الخطوة ×10، وفي القائمة يقفز 3 بارامترات.</li>
+        <li><b>اتجاه:</b> يعكس اتجاه الدوران إذا كان مسموحاً.</li>
+        <li><b>تشغيل / إيقاف:</b> يشغّل ويوقف المحرك عندما يكون مصدر الأمر هو اللوحة. زر الإيقاف يمسح العطل أيضاً.</li>
+      </ul></details>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <h3 style="margin:0">التوصيل</h3>
+        <button class="btn sm" id="btnAuto">توصيل تلقائي</button>
+        <button class="btn sm danger" id="btnClearW">مسح الأسلاك</button>
+        <span class="row" id="colors"></span>
+      </div>
+      <div class="tabs" id="vtools" style="margin-bottom:8px"><button data-tool="wire" class="on">🔌 توصيل</button><button data-tool="meter">📏 فولتميتر</button><button data-tool="ohm">Ω أوميتر</button><button data-tool="clamp">🧲 كلامب</button><button data-tool="megger">🛡 ميجر</button><button data-tool="phase">↻ تتابع الأوجه</button><button data-tool="pen">🖊 قلم فحص</button><button data-tool="why">🔎 لماذا لا يعمل؟</button></div>
+      <div class="board-scroll"><svg id="wiring" viewBox="0 0 840 540" class="scene panel-board"></svg></div>
+      <p class="muted" id="legend" style="font-size:.82rem;margin:.5em 0 0"></p>
+      <p class="muted" style="font-size:.82rem;margin:0">S1 = تشغيل أمامي · S2 = تشغيل عكسي · S3 = سرعة مسبقة · S4 = مسح العطل · R1 = مقاومة السرعة (AI). اضغط ذراع Q1 لتغذية الإنفيرتر.</p>
+    </div>
+  </div>
+
+  <div class="card vjob">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h3 style="margin:0">🏭 مهام المصنع</h3>
+      <div class="row"><select id="jobSel" aria-label="المهمة"></select><button class="btn sm pri" id="btnJob" type="button">ابدأ المهمة</button></div>
+    </div>
+    <div id="job" class="muted">اختر مهمة: تقرأ ورقة العمل، تبرمج الإنفيرتر بنفسك، تشغّل الآلة… ثم يحدث عطل كما في المصنع وتصلحه. المساعد 🤖 يراقبك ويساعدك إذا أخطأت.</div>
+  </div>
+  <div class="card vdiag">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0">🩺 التشخيص الذكي <span id="diagSum" class="dg-sum"></span></h3>
+      <div class="row"><button class="btn sm pri" id="btnDrill" type="button">🎲 عطل للتدريب</button><button class="btn sm" id="btnReveal" type="button" hidden>💡 اكشف السبب</button></div>
+    </div>
+    <p class="muted" style="font-size:.85rem;margin:.4em 0 .6em">يقرأ التوصيل والبارامترات وحالة الإنفيرتر لحظة بلحظة، ويشرح كل مشكلة: السبب، وكيف تتأكد منها بجهاز القياس، والإصلاح. اضغط أي مشكلة لترى أطرافها على المخطط.</p>
+    <div id="diag" class="dg-list"></div>
+  </div>
+
+  <div class="grid vcols" style="--cols:minmax(0,1fr) minmax(0,1fr);margin-top:16px">
+    <div class="card">
+      <div class="kv">
+        <div><b id="oF">0.0</b><span>التردد Hz</span></div><div><b id="oI">0.0</b><span>التيار A</span></div>
+        <div><b id="oR">0</b><span>السرعة rpm</span></div><div><b id="oV">0</b><span>جهد DC bus</span></div>
+      </div>
+      <canvas id="chart" width="560" height="150" style="margin-top:10px;width:100%"></canvas>
+      <p class="muted" style="font-size:.8rem;margin:.3em 0 0">الأصفر: التردد · الأحمر: التيار (آخر 20 ثانية)</p>
+    </div>
+    <div class="card">
+      <h3>الحمل والمقاومة</h3>
+      <p><label>موضع المقاومة R1 <input type="range" id="pot" min="0" max="100" value="50"> <b id="potV">50%</b></label></p>
+      <p><label>عزم الحمل <input type="range" id="load" min="0" max="160" value="50"> <b id="loadV">50%</b></label></p>
+      <p><label>قصور ذاتي (ثقل) <input type="range" id="inertia" min="1" max="10" value="3"> <b id="inV">3</b></label></p>
+    </div>
+  </div>
+
+  <section class="grid g2">
+    <div class="card"><h3>البارامترات</h3><table><thead><tr><th>الرقم</th><th>الوظيفة</th><th>القيمة</th><th>المدى</th></tr></thead><tbody id="ptable"></tbody></table>
+      <p class="muted" style="font-size:.8rem">الأرقام مأخوذة من الأدلة المنشورة لطراز شائع من كل شركة، وقد تختلف قليلاً بين الطرازات. راجع دليل جهازك قبل العمل على جهاز حقيقي.</p></div>
+    <div class="card"><h3>أكواد الأعطال</h3><table><thead><tr><th>الكود</th><th>المعنى</th><th>الحل</th></tr></thead><tbody id="ftable"></tbody></table></div>
+  </section>
+</main>
+<script src="js/wireboard.js?v=2764"></script>
+<script src="js/parts-know.js?v=2757"></script>
+<script src="js/parts-info.js?v=2757"></script>
+<script src="js/electric.js?v=2711"></script>
+<script src="js/drives.js?v=2663"></script>
+<script src="js/instruments.js?v=2712"></script>
+<script src="js/sheet-io.js?v=2677"></script>
+<script src="js/vfd-missions.js?v=2746"></script>
+<script src="js/vfd-guide.js?v=2785"></script>
+<script src="js/vfd.js?v=2785"></script>
+</body>
+</html>

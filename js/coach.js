@@ -1,0 +1,249 @@
+/* The assistant on every page. It watches what the student builds on this page (providers in window.COACH: wiring boards,
+   Ladder programs, the inverter, fault exercises, lesson quizzes, also inside the lesson's frame), notices a mistake that
+   stays a few seconds, and helps in three steps the student asks for: a question to think about, a hint, the solution.
+   Questions are answered from the site's own material (problems, parts, lessons); nothing leaves the browser.
+   shortcut: keyword search, not a language model; a free conversation would need a server with a paid AI key. */
+(function () {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const strip = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // ---------- search (Arabic-tolerant): drops diacritics, unifies letters, removes common prefixes and filler words
+  const STOP = new Set('اول لما لين وقت عشان علشان ليه شنو اعرف تعرف اعرفه نعرف ممكن لازم ماذا يعني تعني معني معناه المقصود ما هو هي من في على الى عن هل كيف لماذا ليش ايش وش اريد ابي لو اذا مع هذا هذه ان او لا لم يا انا عند عندي بعد قبل كل كم عندكم عندك لديكم فيه the a an is are how what why to of in on do i my and'.split(' '));
+  // Everyday words for the terms used in the lessons.
+  const SYN = { يشتغل: 'يعمل', تشتغل: 'يعمل', اشتغل: 'يعمل', يشتغلون: 'يعمل', تعمل: 'يعمل', يطقطق: 'يرتجف', طقطقه: 'يرتجف', موتور: 'محرك', الموتور: 'محرك', ديجنتر: 'قاطع', بريكر: 'قاطع', البريكر: 'قاطع', سنسور: 'حساس', السنسور: 'حساس', بستم: 'اسطوانه', سلندر: 'اسطوانه', كيبل: 'كابل', الكيبل: 'كابل', كنترول: 'تحكم', الكنترول: 'تحكم', لمبه: 'لمبه', اشغل: 'تشغيل', شغلت: 'تشغيل', اشغله: 'تشغيل', تشغل: 'تشغيل', يطيح: 'يفصل', يطفي: 'يفصل', يفصل: 'يفصل', فصل: 'يفصل', ينزل: 'يفصل', الشورت: 'قصر', شورت: 'قصر', ماس: 'قصر', محروق: 'محروق', احترق: 'محروق', محترق: 'محروق', انفرتر: 'انفيرتر', الانفرتر: 'انفيرتر', درايف: 'انفيرتر', كبستور: 'مكثف', الكبستور: 'مكثف', كباستر: 'مكثف', اختار: 'اختيار', نختار: 'اختيار', اختر: 'اختيار', اختاره: 'اختيار', نختاره: 'اختيار', يختار: 'اختيار' };
+  const stem = w => { w = SYN[w] || w; w = w.replace(/^(وال|بال|كال|فال|لل|ال)/, ''); return w.length > 4 ? w.replace(/(ات|ها|ين|ون|ه|ي)$/, '') : w; };
+  const words = s => strip(s).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').split(/[^a-z0-9ء-ي.]+/).map(w => w.replace(/^\.+|\.+$/g, '')).filter(w => w && !STOP.has(w)).map(stem).filter(w => w.length > 1);
+  const near = (a, b) => { // same first letter, one letter changed, missing or extra
+    if (a[0] !== b[0] || Math.abs(a.length - b.length) > 1 ) return false;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+  };
+  // docs: [{ title, body }]; title words count four times. Returns the best matches above a floor, best first.
+  function search(docs, q, n = 3, floor = 0.9, cover = 0.5) {
+    let Q = [...new Set(words(q))]; if (!Q.length) return [];
+    docs.forEach(d => (d._n ||= words(d.title).length + 1) && (d._h ||= new Set(words(d.title))) && (d._t ||= new Set(words(d.title + ' ' + (d.kw || '')))) && (d._b ||= new Set(words(d.body))));
+    // A word nobody uses is probably a typing slip: take the known word one letter away.
+    const V = docs._v ||= [...new Set(docs.flatMap(d => [...d._t, ...d._b]))], known = docs._k ||= new Set(V);
+    Q = [...new Set(Q.map(w => (known.has(w) || w.length < 5 || /\d/.test(w) ? w : V.find(v => near(v, w)) || w)))];
+    const idf = Object.fromEntries(Q.map(w => [w, Math.log(1 + docs.length / (1 + docs.filter(d => d._t.has(w) || d._b.has(w)).length))]));
+    const all = Q.reduce((s, w) => s + idf[w], 0);
+    return docs.map(d => ({ d, s: Q.reduce((s, w) => s + idf[w] * ((d._t.has(w) ? 4 : 0) + (d._b.has(w) ? 1 : 0)), 0) / all + (Q.every(w => d._h.has(w)) ? 2 : 0) /* the title itself names everything asked */, c: Q.reduce((s, w) => s + (d._t.has(w) || d._b.has(w) ? idf[w] : 0), 0) / all })).filter(x => x.s >= floor && x.c >= cover) // the answer must cover about half of the question, not one shared word
+      .sort((a, b) => b.s - b.d._n * 0.04 - (a.s - a.d._n * 0.04)) /* near ties: the shorter title is the more direct answer */.slice(0, n).map(x => x.d);
+  }
+  window.coachSearch = search;
+
+  const base = (document.currentScript && document.currentScript.src || 'js/coach.js').replace(/coach\.js.*$/, '');
+  const load = (n, apply) => new Promise(r => { const s = document.createElement('script'); s.src = base + n + '?v=2784'; if (apply) s.setAttribute('data-apply', ''); s.onload = s.onerror = r; document.body.appendChild(s); });
+  let docs = null;
+  async function knowledge() { // loaded with the first question only
+    if (docs) return docs;
+    if (!window.TroubleData) await load('trouble-data.js');
+    if (!window.PartInfo) await load('parts-info.js');
+    if (!window.Electric) await load('electric.js'); // the parts' names
+    if (!window.COURSES) for (const n of ['course-plc.js', 'course-plc-projects.js', 'course-plc-extra.js', 'course-data.js', 'drives.js', 'lessons-vfd.js', 'lessons-parts.js', 'lessons-panels.js', 'lessons-read.js']) await load(n);
+    if (!window.ContentReady) await load('content.js', true); // lessons added or changed in the admin panel
+    await window.ContentReady;
+    for (const [g, n] of [['Ladder', 'ladder.js'], ['LabData', 'lab-data.js'], ['LADDER_GUIDE', 'ladder-guide.js'], ['SCENES3D', 'scenes3d.js'], ['PLC_PROGS', 'plc-programs.js'], ['PLC_BRANDS', 'plcbrands.js'], ['PANEL_FAULTS', 'faults.js']]) if (!window[g]) await load(n);
+    if (!window.CoachData) await load('coach-data.js');
+    if (!window.COACH_ENC) await load('coach-encyclopedia.js');
+    if (!window.DRIVES) await load('drives.js');
+    const AR = { siemens: 'سيمنس سيمينز', abb: 'اي بي بي', schneider: 'شنايدر', delta: 'دلتا', danfoss: 'دانفوس', mitsubishi: 'ميتسوبيشي', yaskawa: 'ياسكاوا', 'allen-bradley': 'روكويل الن برادلي', ls: 'ال اس', 'fuji electric': 'فوجي', omron: 'اومرون' }, ar = b => ' ' + (AR[b.toLowerCase()] || '') + ' ';
+    const T = window.TroubleData ? TroubleData.P.map((p, i) => ({ kind: 'trouble', title: p.t, body: [...p.causes, ...p.test, ...p.fix].join(' '), p, go: 'trouble.html?p=' + i, label: 'المشكلة كاملة' })) : [];
+    const L = (window.COURSES || []).flatMap(c => c.lessons.map(l => ({ kind: 'lesson', title: l.title, body: strip(l.explain), html: l.explain, go: 'lesson.html?id=' + encodeURIComponent(l.id), label: 'افتح الدرس' })));
+    const seen = new Set(), N = window.Electric ? Electric.TYPES : {}, S = window.PartInfo ? Object.entries(PartInfo.sheets).filter(([, x]) => x.what && !seen.has(x.what) && seen.add(x.what)).map(([k, x]) => ({ kind: 'part', title: N[k] ? N[k].name : x.what.split(':')[0], body: x.what + ' ' + (x.specs || []).join(' '), x })) : [];
+    // Faults, parts and quiz answers of the lessons, inverter fault codes and the glossary.
+    const all = (window.COURSES || []).flatMap(c => c.lessons), at = l => ({ go: 'lesson.html?id=' + encodeURIComponent(l.id), label: 'افتح الدرس' });
+    const LF = all.flatMap(l => (l.faults || []).map(x => ({ kind: 'trouble', title: strip(x.s), body: [x.c, x.k, x.f].map(strip).join(' '), p: { test: [x.k], causes: [x.c], fix: [x.f] }, ...at(l) })));
+    const LG = all.flatMap(l => (l.gallery || []).filter(g => g.d).map(g => ({ kind: 'part', title: strip(g.t), body: strip(g.d), x: { what: strip(g.d) }, ...at(l) }))).filter(d => !seen.has(d.title) && seen.add(d.title));
+    const LQ = all.flatMap(l => (l.quiz || []).filter(x => x.why).map(x => ({ kind: 'note', title: strip(x.q), body: strip(x.a[x.c]) + '. ' + strip(x.why), ...at(l) })));
+    const DF = Object.values(window.DRIVES || {}).flatMap(d => { const by = {}; Object.entries(d.faults || {}).forEach(([k, c]) => window.FAULT_TEXT && FAULT_TEXT[k] && (by[c] ||= []).push(FAULT_TEXT[k])); return Object.entries(by).map(([c, t]) => ({ kind: 'note', title: `عطل ${c} — ${d.brand} ${d.model}`, kw: 'كود انفيرتر error fault alarm' + ar(d.brand), body: t.map(x => x[0] + ': ' + x[1] + '.').join(' '), go: 'vfd.html', label: 'جرّبه في محاكي الإنفيرتر' })); });
+    const GL = [...(window.COACH_ENC || []), ...(window.CoachData ? CoachData.G : [])].map(([title, kw, body]) => ({ kind: 'part', title, kw, body, x: { what: body } }));
+    // The rest of the site: its pages, the courses, training tasks, logic lab, Ladder guide, 3D scenes, ready programs, PLC and inverter data.
+    const note = (title, kw, body, go, label) => ({ kind: 'note', title: strip(title), kw, body: strip(body), go, label }), C = window.COURSES || [], list = o => Object.entries(o || {});
+    const HELP = window.CoachData ? CoachData.S.map(x => note(...x)) : [];
+    const CO = C.length ? [note('دورات الموقع ودروسه', 'كم عدد دوره دورات درس دروس محتوى courses lessons', `${C.length} دورات و${all.length} درساً: ` + C.map(c => `${c.title} (${c.lessons.length})`).join('، ') + '.', 'courses.html', 'المسار'), ...C.map(c => note('دورة ' + c.title, 'دوره محتوى course', `${c.desc} الدروس: ${c.lessons.slice(0, 12).map(l => l.title).join('، ')}${c.lessons.length > 12 ? '…' : '.'}`, 'courses.html', 'المسار'))] : [];
+    const TR = all.flatMap(l => ['example', 'design', 'train'].filter(k => l[k] && l[k].task).map(k => note('تدريب: ' + l.title, 'تمرين مثال', l[k].task + (l[k].hint ? ' ' + l[k].hint : ''), at(l).go, 'افتح الدرس')));
+    const LB = window.LabData ? [...LabData.all.map(l => ({ kind: 'lesson', title: l.title, body: strip(l.idea + ' ' + l.think.join(' ') + ' ' + l.tricks.join(' ')), html: l.idea + l.tricks.map(t => `<p>${t}</p>`).join(''), go: `lab.html?track=${LabData.classic.includes(l) ? 'classic' : 'plc'}&l=${l.id}`, label: 'افتح في المختبر' })), note('كيف أحل أي مسألة تحكم؟', 'اصمم اكتب برنامج طريقه خطوات تفكير', LabData.METHOD.map((m, i) => `${i + 1}) ${m}`).join(' '), 'lab.html', 'المختبر')] : [];
+    const GD = (window.LADDER_GUIDE || []).map((x, i) => note(x.name[0], x.name[1] + ' ladder تعليمه ' + x.sym, x.what[0] + ' ' + x.try[0], 'ladder-guide.html#g' + i, 'جرّبه في دليل Ladder'));
+    const SC = (window.SCENES3D || []).map(x => note('مشهد ' + x.name, 'مشروع برنامج 3d', `${x.task} المداخل: ${x.inputs.map(i => i[0] + ' ' + i[1]).join('، ')}. المخارج: ${x.outputs.map(i => i[0] + ' ' + i[1]).join('، ')}.`, 'plc3d.html?scene=' + x.id, 'افتح المشهد والحل الجاهز'));
+    const PG = list(window.PLC_PROGS).map(([k, x]) => note('برنامج ' + x.name, 'ladder جاهز مثال', 'العناوين: ' + list(x.io).map(([a, d]) => `${a} ${d[1]}`).join('، ') + '.', 'plcwire.html?prog=' + k, 'افتح البرنامج ووصّله'));
+    const PB = list(window.PLC_BRANDS).map(([k, b]) => note(`توصيل ${b.brand} ${b.model}`, 'plc اطراف مداخل مخارج تغذيه' + ar(b.brand) + b.short, `التغذية: ${b.supply.join(' و ')}${b.power === 'dc' ? ' (24V DC)' : ' (AC)'}. مشترك المداخل: ${b.inCom}. أول مدخل ${b.inTerm(0)} وأول مخرج ${b.outTerm(0)} ومشتركه ${b.outCom(0)}. راجع دليل موديلك قبل التوصيل.`, 'plcwire.html?brand=' + k, 'افتحه في الاستوديو'));
+    const DP = list(window.DRIVES).flatMap(([k, d]) => [note(`أطراف إنفيرتر ${d.brand} ${d.model}`, 'توصيل انفيرتر انفرتر wiring terminals' + ar(d.brand), d.legend, 'vfd.html?brand=' + k, 'وصّله في المحاكي'), note(`بارامترات إنفيرتر ${d.brand} ${d.model}`, 'برمجه بارامتر انفيرتر انفرتر parameters اعدادات' + ar(d.brand) + d.params.map(p => p.code).join(' '), d.params.map(p => `${p.code}: ${p.name}`).join('، ') + '.', 'vfd.html?brand=' + k, 'برمجه في المحاكي')]);
+    const FX = list(window.PANEL_FAULTS).map(([k, f]) => note('تمرين عطل: ' + f.title, 'تدريب تشخيص', f.story + ' تلميح: ' + f.hint, 'builder.html?fault=' + k, 'ابحث عن العطل بنفسك'));
+    // What the markings on a part mean (js/lessons-read.js): one answer per printed marking, linked to its lesson.
+    const RD = list(window.LESSON_READ).flatMap(([id, r]) => { const l = all.find(x => x.id === id); return l ? String(r[0]).split(/<\/(?:li|tr)>/).map(x => [(x.match(/<b>(.*?)<\/b>|<td>(.*?)<\/td>/) || []).slice(1).find(Boolean), x]).filter(([t]) => t)
+      .map(([t, x]) => note(`معنى ${strip(t).replace(/:$/, '')} (${l.title})`, 'معنى مكتوب مطبوع لوحه بيانات ماذا يعني رمز اقرا', x, at(l).go, 'افتح الدرس')) : []; });
+    const SF = window.TroubleData ?[note('السلامة قبل أي فحص', 'امان سلامه خطر صعقه safety', TroubleData.SAFETY.join(' '), 'trouble.html', 'المشاكل الشائعة'), note('طريقة البحث عن أي عطل', 'تشخيص خطوات اصلاح troubleshoot', TroubleData.METHOD.join(' '), 'trouble.html', 'المشاكل الشائعة')] : [];
+    return (docs = [...HELP, ...CO, ...RD, ...GL,...T, ...LF, ...S, ...LG, ...GD, ...SC, ...PG, ...PB, ...DP, ...SF, ...DF, ...LQ, ...L, ...LB, ...TR, ...FX]);
+  }
+  // The part of a lesson that talks about the question, not just its first lines: the three neighbouring sentences with most of its words.
+  const passage = (d, q) => {
+    const Q = new Set(words(q)), P = String(d.html || d.body).split(/<\/(?:p|li|tr|h\d|div)>/).flatMap(x => strip(x.replace(/<\/t[dh]>/g, ' | ')).split(/(?<=[.؟!])\s+/)).map(x => x.replace(/[\s|]+$/, '')).filter(x => x.length > 2);
+    const has = i => new Set(P.slice(i, i + 3).flatMap(words).filter(w => Q.has(w))).size, n = P.map((_, i) => has(i)), i = Math.max(0, n.indexOf(Math.max(...n)));
+    const o = []; for (const x of P.slice(i, i + 5)) { if (o.length && o.join('').length + x.length > 420) break; o.push(x); }
+    return `<ul>${o.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  };
+  // "the difference between X and Y" shows both; "what is …" starts with the definition; a symptom starts with the problem.
+  function answers(K, q) {
+    const parts = K.filter(d => d.kind === 'part'), all = search(K, q, 4), vs = /(?:فرق|مقارنة|افضل)\s+بين\s+(.+?)\s+و\s*(?:بين\s+)?(.+)/.exec(q);
+    if (vs && !(all[0] && /فرق/.test(all[0].title))) { const two = [vs[1], vs[2]].map(x => search(parts, x, 1)[0] || search(K, x, 1)[0]); if (two[0] && two[1] && two[0] !== two[1]) return two; }
+    if (/(^|\s)كم\s.*(دور[ةه]|دورات|درس|دروس|كورس)/.test(q)) { const n = K.find(d => d.title === 'دورات الموقع ودروسه'); if (n) return [n]; }
+    const first = /^\s*(ما|ماهو|ماهي|وش|ايش|إيش|عرف|عرّف|what)\s/i.test(q) ? search(parts, q, 1) : [], seen = new Set();
+    return [...first, ...all].filter(d => !seen.has(strip(d.title)) && seen.add(strip(d.title))).slice(0, 3);
+  }
+  window.coachAsk = async q => answers(await knowledge(), q);
+
+  // ---------- the trainee: their own progress (kept in this browser, and in their account when signed in: js/sync.js)
+  const ME = /(تقدمي|تقدّمي|مستواي|مستوايي|وصلت|خلصت|خلّصت|انهيت|أنهيت|اكملت|أكملت|باقي|الباقي|متبقي|المتبقي|دروسي|دوراتي|انجاز|إنجاز|نتيجتي|نتائجي|درجاتي|حسابي|اسمي|ملفي|احصائ|إحصائ|درست|وقفت|توقفت|اكمل من|أكمل من|my progress|where am i)/i;
+  const json = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const ago = t => { const m = (Date.now() - t) / 6e4; return m < 60 ? 'قبل قليل' : m < 1440 ? `قبل ${Math.round(m / 60)} ساعة` : `قبل ${Math.round(m / 1440)} يوم`; };
+  function me() {
+    const C = window.COURSES || [], P = Progress.get(), all = C.flatMap(c => c.lessons), n = all.filter(l => P.l[l.id]).length, r = Progress.resume() || {};
+    const who = localStorage.getItem('site-user') || '', lab = json('lab-done', []).length, ws = new Set(Object.keys(json('plclab-done', {})).filter(k => !/-c$/.test(k))).size;
+    const chal = Object.keys(json('plclab-done', {})).filter(k => /-c$/.test(k)).length, faults = Object.keys(P.f || {}).length;
+    const rows = C.map(c => { const d = c.lessons.filter(l => P.l[l.id]).length; return { c, d, left: c.lessons.length - d }; });
+    const near = rows.filter(x => x.d && x.left).sort((a, b) => a.left - b.left)[0];
+    const scores = all.map(l => P.l[l.id] && +P.l[l.id].score).filter(x => x > 0), avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '';
+    return `<article><b>📊 ${who ? 'تقدّم ' + esc(who) : 'تقدّمك'}</b>
+      <p>${n ? `أكملت <b>${n}</b> من ${all.length} درساً (${Math.round(100 * n / Math.max(1, all.length))}%)${avg ? `، ومتوسط درجاتك في الاختبارات ${avg}` : ''}.` : 'لم تكمل أي درس بعد. أول درس يأخذ دقائق.'}</p>
+      ${P.last ? `<p>📍 آخر ما فتحته ${ago(P.last.at || Date.now())}${r.lesson ? `، ودرسك التالي: <b>${esc(r.lesson.title)}</b>` : ''}.</p>` : ''}
+      ${r.lesson ? `<a href="lesson.html?id=${encodeURIComponent(r.lesson.id)}&step=${r.step | 0}">${r.started ? 'أكمل من حيث وقفت' : 'ابدأ أول درس'} ←</a>` : ''}
+      <ul>${rows.map(x => `<li>${x.c.icon || ''} ${esc(x.c.title)}: ${x.d}/${x.c.lessons.length}${x.left ? '' : ' ✅'}</li>`).join('')}</ul>
+      <p>🛠 ورشة PLC: <b>${ws}</b> من 18 تمريناً${chal ? ` و${chal} تحدٍّ` : ''} · 🧠 مختبر المنطق: <b>${lab}</b> تمريناً · 🔍 أعطال حللتها: <b>${faults}</b></p>
+      ${near ? `<p>💡 أقرب دورة للإكمال: <b>${esc(near.c.title)}</b>، باقي ${near.left} ${near.left === 1 ? 'درس' : 'دروس'}.</p>` : ''}
+      ${who ? '<p class="muted">تقدّمك محفوظ في حسابك وتكمل من أي جهاز.</p>' : '<p class="muted">أنت غير مسجّل: تقدّمك محفوظ في هذا المتصفح فقط.</p><a href="account.html#up">سجّل مجاناً لتحفظه ←</a>'}</article>`;
+  }
+  window.coachMe = () => me();
+
+  const show = (d, q) => `<article><b>${esc(strip(d.title))}</b>` + (d.kind === 'trouble'
+    ? `<p>🤔 <span>ابدأ بالقياس، وفكّر ماذا تعني كل نتيجة:</span></p><ol>${d.p.test.slice(0, 3).map(x => `<li>${esc(strip(x))}</li>`).join('')}</ol><details><summary>أظهر الأسباب والإصلاح</summary><ul>${[...d.p.causes.slice(0, 4), ...d.p.fix.slice(0, 3)].map(x => `<li>${esc(strip(x))}</li>`).join('')}</ul></details>`
+    : d.kind === 'part' ? `<p>${esc(d.x.what)}</p>${d.x.tip ? `<p>💡 <span>${esc(d.x.tip)}</span></p>` : ''}` : d.kind === 'lesson' ? passage(d, q) : `<p>${esc(d.body)}</p>`) + (d.go ? `<a href="${esc(d.go)}">${esc(d.label)} ←</a>` : '') + '</article>';
+
+  // ---------- what is happening on this page (and in the simulator inside the lesson)
+  const frames = () => [...document.querySelectorAll('#stage iframe')].map(f => { try { return f.contentWindow; } catch { return null; } }).filter(Boolean);
+  function issues() {
+    const out = [];
+    for (const w of [window, ...frames()]) for (const f of w.COACH || []) try { out.push(...f()); } catch { /* the page is still loading */ }
+    const bad = [...document.querySelectorAll('#quiz fieldset.wrong')];
+    if (bad.length) out.push({ id: 'quiz' + bad.length, title: `${bad.length} إجابات تحتاج مراجعة في الاختبار`, think: 'اقرأ السؤال مرة أخرى: ما الكلمة التي تغيّر الإجابة؟ ' + strip(bad[0].querySelector('legend').textContent), hint: 'ارجع إلى خطوة «الشرح» وابحث عن هذا الموضوع، ثم عد إلى الاختبار.', fix: 'التصحيح مكتوب تحت كل سؤال خاطئ مع السبب.' });
+    return out;
+  }
+  const dirs = () => { for (const w of [window, ...frames()]) if (w.assistDirs) try { return w.assistDirs(); } catch { /* still loading */ } return []; };
+  const wiring = () => { for (const w of [window, ...frames()]) if (w.assistAll) try { return w.assistAll(); } catch { /* still loading */ } return []; };
+  const nextStep = () => { for (const w of [window, ...frames()]) if (w.assistNext) { const s = w.assistNext(); if (s) return s; } return null; };
+
+  function start() {
+    const el = document.createElement('div'); el.className = 'ch';
+    el.innerHTML = `<div class="ch-bub" hidden></div><section class="ch-box" hidden aria-label="المساعد الذكي"><header><b>🤖 المساعد الذكي</b><button type="button" data-ch="x" aria-label="إغلاق">✕</button></header><div class="ch-body" aria-live="polite"></div>
+      <div class="ch-q"><button type="button" class="btn sm" data-ch="check">🔎 افحص عملي</button><button type="button" class="btn sm" data-ch="next">➡ ما الخطوة التالية؟</button><button type="button" class="btn sm" data-ch="quiz">🧠 اختبرني</button><button type="button" class="btn sm" data-ch="me">📊 تقدّمي</button></div>
+      <form><input name="q" maxlength="200" autocomplete="off" placeholder="اسأل: لماذا يطنّ المحرك؟" aria-label="سؤالك"><button class="btn pri" type="submit">اسأل</button></form></section>
+      <button type="button" class="ch-btn" data-ch="open" aria-label="المساعد الذكي" title="المساعد الذكي">🤖<i hidden></i></button>`;
+    document.body.appendChild(el);
+    const box = el.querySelector('.ch-box'), body = el.querySelector('.ch-body'), bub = el.querySelector('.ch-bub'), dot = el.querySelector('.ch-btn i');
+    const level = {}, first = {}, told = new Set(), was = new Map(); let quiz = null, idle = Date.now(), nudged = false;
+    const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; }; // mode 'watch': a new mistake replaces this text by itself
+    const watched = () => [window, ...frames()].some(w => (w.COACH || []).length) || !!document.querySelector('#quiz');
+    const bubble = (t, b) => { if (!box.hidden) return; bub.innerHTML = `<p>${esc(t)}</p>${b ? `<button type="button" class="btn sm pri" data-ch="check">${esc(b)}</button>` : ''}<button type="button" class="linkish" data-ch="hush">إخفاء</button>`; bub.hidden = false; clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), 12000); };
+    // A page introduces itself (html it builds from its own data): the panel opens, explains, and closes by itself
+    // unless the student is reading it (pointer or focus inside); «فهمت» closes it at once.
+    window.coachShow = (html, ms = 25000, ok = '✓ فهمت، لنبدأ') => {
+      box.hidden = false; bub.hidden = true; say(html + `<p><button type="button" class="btn sm pri" data-ch="x">${esc(ok)}</button></p>`);
+      clearTimeout(box.t); const shut = () => (box.matches(':hover') || box.contains(document.activeElement) ? (box.t = setTimeout(shut, 5000)) : (box.hidden = true)); box.t = setTimeout(shut, ms);
+    };
+    if (window.coachIntro) window.coachShow(window.coachIntro);
+    // Guide mode: on a page that knows its next steps (wiring card, workshop, inverter, 3D scenes, also inside a lesson's
+    // example), the panel opens by itself and walks the trainee through them one at a time, moving on as each is done;
+    // a mistake replaces the step at once, explained with a hint (its place glows on the board). Closing it keeps it
+    // closed on this page for the visit; a new mistake still shows the bubble.
+    const hushKey = 'coach-hush:' + location.pathname + location.search;
+    let hushed = sessionStorage.getItem(hushKey) === '1', gSig = '', gMax = 0, gPage = '';
+    const introUntil = window.coachIntro ? Date.now() + 12000 : 0;
+    const guideOk = () => { for (const w of [window, ...frames()]) if (w.assistGuide) try { return w.assistGuide(); } catch { /* loading */ } return true; };
+    function guide() {
+      if (hushed || !guideOk() || (Date.now() < introUntil && !box.hidden)) return;
+      if (!box.hidden && body.dataset.mode && body.dataset.mode !== 'guide' && body.dataset.mode !== 'watch') return; // the trainee asked something: leave the answer
+      const L = issues().filter(x => !x.exercise && !x.secret && !x.note), W = wiring(), todo = W.filter(s => s.kind !== 'done');
+      if (!L.length && !W.length) return;
+      const page = frames().map(f => { try { return f.location.href; } catch { return ''; } }).join() + location.href;
+      if (page !== gPage) { gPage = page; gMax = 0; gSig = ''; }
+      if (L.length) {
+        const sig = 'e:' + L[0].id; if (sig === gSig && !box.hidden) return;
+        gSig = sig; box.hidden = false; bub.hidden = true; dot.hidden = true; level[L[0].id] = Math.max(level[L[0].id] || 0, 1); told.add(L[0].id);
+        check(); body.dataset.mode = 'guide'; return;
+      }
+      const st = todo[0] || W[0]; gMax = Math.max(gMax, todo.length);
+      const sig = 's:' + st.kind + '|' + st.text; if (sig === gSig && !box.hidden) return;
+      gSig = sig; box.hidden = false; bub.hidden = true;
+      const ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', cut: '✂', fault: '🔥', warn: '⚠', done: '🎉' }[st.kind] || '•', k = gMax - todo.length + 1;
+      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>`
+        : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
+    }
+    setTimeout(guide, 1500);
+    // One problem at a time; each press reveals one step more, so the student can stop and think.
+    function check() {
+      const L = issues(), x = L[0];
+      if (!x && !watched()) return say(`<p>🔎 <span>لا يوجد في هذه الصفحة تصميم أفحصه.</span></p><p class="muted">افتح أحد المحاكيات وابدأ التصميم. سأراقبك وأنا مفتوح، وأشرح لك أي خطأ لحظة ظهوره:</p><ul><li><a href="builder.html">لوحة التوصيل الحر</a></li><li><a href="schematic.html">رسم المخطط</a></li><li><a href="plc.html">برمجة PLC (Ladder)</a></li><li><a href="factory.html">مصنع 3D</a></li><li><a href="vfd.html">الإنفيرتر</a></li></ul>`);
+      if (!x) { // no mistake: read the wiring card (js/assist.js) and say what is still missing or what to do next
+        const W = wiring(), ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', done: '🎉' }, todo = W.filter(s => s.kind !== 'done');
+        return say(`<p>✅ <span>لا أرى خطأ في عملك الآن.</span></p>` + (todo.length ? `<p>🔌 <span>مساعد التوصيل: ${todo.length === 1 ? 'بقيت خطوة واحدة:' : todo.length === 2 ? 'بقيت خطوتان. التالية:' : `بقيت ${todo.length} ${todo.length <= 10 ? 'خطوات' : 'خطوة'}. التالية:`}</span></p><b class="ch-t">${ic[todo[0].kind] || '•'} ${esc(todo[0].text)}</b>${todo[0].why ? `<p class="muted">${esc(todo[0].why).split('\n').join('<br>')}</p>` : ''}${todo.length > 1 ? `<details><summary>كل الخطوات المتبقية</summary><ol>${todo.slice(1, 15).map(s => `<li>${esc(s.text)}</li>`).join('')}</ol></details>` : ''}`
+          : W.some(s => s.kind === 'done') ? '<p>🎉 <span>الدائرة موصولة وتعمل.</span></p>' : '') + dirs().map(d => `<p>🔄 <span>اتجاه دوران ${esc(d.m)} من التوصيل${d.k ? ` عبر ${esc(d.k)}` : ''}: <b>${d.dir > 0 ? '↻ أمامي' : '↺ عكسي'}</b></span></p>`).join('') + `<p class="muted">أراقبك وأنا مفتوح: إذا أخطأت أثناء التصميم أشرح لك الخطأ هنا خلال ثوانٍ، دون أن تضغط شيئاً.</p>`, 'watch');
+      }
+      const k = level[x.id] || 0;
+      say(`<small class="muted">${L.length === 1 ? 'لاحظت شيئاً واحداً:' : L.length === 2 ? 'لاحظت شيئين. نبدأ بالأول:' : `لاحظت ${L.length} ${L.length <= 10 ? 'أشياء' : 'شيئاً'}. نبدأ بالأول:`}</small>${k || !x.secret ? `<b class="ch-t">${esc(x.title)}</b>` : ''}<p>🤔 <span>${esc(x.think)}</span></p>` +
+        (k > 0 ? `<p>💡 <span>${esc(x.hint)}</span></p>` : '') + (k > 1 ? `<p>🛠 <span>${esc(x.fix)}</span></p>` : '') +
+        (k < 2 ? `<button type="button" class="btn sm" data-ch="more">${k ? 'اعرض الحل' : 'أعطني تلميحاً'}</button>` : '<p class="muted">نفّذ الحل بنفسك، وسأتأكد منه.</p>'));
+      body.dataset.id = x.id;
+    }
+    function ask() {
+      const L = (window.COURSES || []).flatMap(c => c.lessons), here = L.find(l => l.id === params.get('id')), done = Progress.get().l, pool = (here ? [here] : L.filter(l => done[l.id]).length ? L.filter(l => done[l.id]) : L.slice(0, 5)).flatMap(l => l.quiz || []);
+      if (!pool.length) return say('<p>جارٍ التحميل…</p>'), knowledge().then(() => (window.COURSES ? ask() : say('<p>تعذّر تحميل الأسئلة.</p>')));
+      quiz = pool[Math.floor(Math.random() * pool.length)];
+      say(`<b class="ch-t">${esc(strip(quiz.q))}</b>${quiz.a.map((a, i) => `<button type="button" class="btn sm ch-a" data-a="${i}">${esc(strip(a))}</button>`).join('')}`);
+    }
+    el.addEventListener('click', async e => {
+      const a = e.target.closest('[data-a]');
+      if (a && quiz) { const ok = +a.dataset.a === quiz.c; return say(`<b class="ch-t">${esc(strip(quiz.q))}</b><p>${ok ? '✅ <span>صحيح.</span>' : `✗ <span>الصحيح:</span> <b>${esc(strip(quiz.a[quiz.c]))}</b>`}</p><p>${esc(strip(quiz.why))}</p><button type="button" class="btn sm" data-ch="quiz">سؤال آخر</button>`); }
+      const m = e.target.closest('[data-ask]'); if (m) { const f = el.querySelector('form'); f.q.value = m.textContent; return f.requestSubmit(); }
+      const b = e.target.closest('[data-ch]'); if (!b) return; const c = b.dataset.ch;
+      if (c === 'hush') return (bub.hidden = true);
+      if (c === 'x') { if (body.dataset.mode === 'guide') { hushed = true; sessionStorage.setItem(hushKey, '1'); } return (box.hidden = true); }
+      if (c === 'open' && !box.hidden) return (box.hidden = true);
+      box.hidden = false; bub.hidden = true; dot.hidden = true;
+      if (c === 'open') return issues().length ? check() : body.innerHTML || say('<p>👋 <span>أنا معك في هذه الصفحة. أراقب ما تبنيه، وأساعدك تفكر في الخطأ قبل أن أعطيك الحل.</span></p><p class="muted">يعمل داخل متصفحك، ولا يرسل ما تكتبه إلى أي مكان.</p>', watched() ? 'watch' : '');
+      if (c === 'check') return check();
+      if (c === 'more') { level[body.dataset.id] = (level[body.dataset.id] || 0) + 1; return check(); }
+      if (c === 'quiz') return ask();
+      if (c === 'me') { say('<p>جارٍ التحميل…</p>'); await knowledge(); return say(me()); }
+      if (c === 'next') {
+        const s = nextStep(), r = !s && window.COURSES && Progress.resume();
+        if (s) return say(`<b class="ch-t">${esc(s.text)}</b><p>${esc(s.why || '')}</p>`);
+        const on = document.querySelector('#steps button.on'), n = on && on.nextElementSibling;
+        say(n ? `<p>${'أنهِ هذه الخطوة ثم انتقل إلى:'} <b>${esc(n.lastChild.textContent)}</b></p>` : r && r.lesson ? `<p><span>درسك التالي</span>: <b>${esc(r.lesson.title)}</b></p><a href="lesson.html?id=${encodeURIComponent(r.lesson.id)}&step=${r.step | 0}">افتح الدرس ←</a>` : '<p>اختر درساً من المسار، أو جرّب أحد المحاكيات.</p><a href="courses.html">المسار ←</a>');
+      }
+    });
+    el.querySelector('form').onsubmit = async e => {
+      e.preventDefault(); const q = e.target.q.value.trim(); if (!q) return; say('<p>جارٍ البحث…</p>');
+      const K = await knowledge(), t = window.CoachData && CoachData.talk(q); e.target.reset();
+      if (ME.test(q)) return say(`<small class="muted">❓ ${esc(q)}</small>` + me());
+      if (t) return say(`<small class="muted">❓ ${esc(q)}</small><article><b>${esc(t[0])}</b><p>${esc(t[1])}</p></article>`);
+      const R = answers(K, q), sum = window.CoachData && CoachData.calc(q), maybe = R.length || sum ? [] : search(K, q, 3, 0.8, 0.3);
+      const local = (sum ? `<article><b>🧮 ${esc(sum[0])}</b><ul>${sum[1].map(x => `<li>${esc(x)}</li>`).join('')}</ul><a href="tools.html">الحاسبات ←</a></article>` : '') + (R.map(d => show(d, q)).join('') || (sum ? '' : `<p>لم أجد جواباً مؤكداً في مادة الموقع، ولن أخمّن.</p>${maybe.length ? '<p>ربما تقصد:</p>' + maybe.map(d => `<button type="button" class="btn sm ch-a" data-ask>${esc(strip(d.title))}</button>`).join('') : ''}<p class="muted">جرّب كلمات أخرى مثل اسم القطعة أو العَرَض.</p><a href="contact.html">اسأل المدرب ←</a>`));
+      say(`<small class="muted">❓ ${esc(q)}</small>` + local);
+    };
+    ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => (idle = Date.now()), true));
+    // Watching: a mistake that stays 8 s is mentioned once, without giving it away; when it disappears the student is told so.
+    setInterval(() => {
+      if (document.hidden) return;
+      const L = issues(), now = Date.now(), ids = new Set(L.map(x => x.id));
+      for (const x of L) { first[x.id] ||= now; was.set(x.id, x); if (now - first[x.id] > 8000 && !told.has(x.id)) { told.add(x.id); dot.hidden = !box.hidden; bubble('لاحظت شيئاً يحتاج انتباهك. نفكر فيه معاً؟', 'فكّر معي'); } }
+      for (const [id, x] of was) if (!ids.has(id)) { was.delete(id); const seen = told.has(id); delete first[id]; told.delete(id); if (!L.length) dot.hidden = true;
+        if (seen && !x.exercise && !x.note) { if (box.hidden) bubble('👏 أحسنت، اختفى الخطأ: ' + x.title); else if (body.dataset.id === id) say(`<p>👏 <span>أحسنت، اختفى الخطأ:</span> <b>${esc(x.title)}</b></p><p class="muted">ما زلت أراقب.</p>`, 'watch'); } }
+      guide();
+      // the panel is open and waiting: a mistake that stays 3 s is explained right away
+      if (!box.hidden && body.dataset.mode === 'watch') { const y = L.find(x => !x.exercise && now - first[x.id] > 3000); if (y) { told.add(y.id); dot.hidden = true; check(); } }
+      if (frames().length && frames().some(w => w._coachAt === undefined)) frames().forEach(w => { if (w._coachAt === undefined) { w._coachAt = 1; ['pointerdown', 'keydown'].forEach(t => w.addEventListener(t, () => (idle = Date.now()), true)); } });
+      if (!nudged && now - idle > 120000 && (frames().length || (window.COACH || []).length)) { nudged = true; bubble('هل توقفت عند نقطة صعبة؟ أستطيع مساعدتك.', 'ساعدني'); }
+    }, 2000);
+  }
+  if (typeof params !== 'undefined' && typeof Progress !== 'undefined') start();
+})();

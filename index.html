@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر التحكم الصناعي — تعلّم بالمحاكاة</title>
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2787">
+</head>
+<body class="home">
+<script src="js/common.js?v=2787"></script>
+<main>
+  <!-- 1. Hero -->
+  <section class="wrap hero">
+    <div>
+      <span class="pill">مسار مجاني يعمل من المتصفح</span>
+      <h1>تعلّم التحكم الصناعي <span class="hl">بالشرح والمحاكاة</span> خطوة بخطوة</h1>
+      <ul class="hero-points"><li>7 دورات · <b id="nLessons"></b> درساً</li><li>بدون تثبيت وبدون شراء قطع</li><li>جوال · تابلت · لابتوب</li></ul>
+      <div class="row"><a class="btn pri" href="courses.html">ابدأ المسار</a><a class="btn" href="#reach">▶ شاهد الفيديو</a></div>
+    </div>
+    <div class="hero-art hero-photo" id="heroArt">
+      <img class="hp-line" src="img/parts/hero_robots.webp" width="960" height="641" alt="خط إنتاج سيارات حقيقي: روبوتات لحام تعمل على هياكل السيارات بتحكم PLC" fetchpriority="high" decoding="async" title="صورة: BMW Werk Leipzig · CC BY-SA 2.0 de">
+      <svg class="hp-wire" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><path data-w="q0" d="M150 300 C 220 240, 260 220, 310 175"/><path data-w="q1" d="M190 330 C 300 330, 420 330, 520 300"/><path data-w="i0" d="M200 250 C 260 200, 330 200, 380 170"/></svg>
+      <i class="hp-spark" style="left:44%;top:33%"></i><i class="hp-spark" style="left:62%;top:37%"></i><i class="hp-spark" style="left:83%;top:30%"></i>
+      <div class="hp-belt" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+      <ul class="hp-io" aria-hidden="true"><li data-s="i0"><i></i>I0.0 وصول الهيكل</li><li data-s="q0"><i class="o"></i>Q0.0 روبوت اللحام</li><li data-s="q1"><i class="b"></i>Q0.1 السير الناقل</li></ul>
+      <figure class="hp-plc"><img src="img/parts/hero_plc.webp" width="420" height="315" alt="وحدة PLC حقيقية SIMATIC S7-1500" decoding="async" title="صورة: Palatinatian · CC BY 3.0">
+        <figcaption><i></i> <span class="hp-step">PLC يشغّل الخط · RUN</span></figcaption></figure>
+    </div>
+  </section>
+  <section class="wrap intro-sec" aria-labelledby="introT">
+    <div class="iv-head"><h2 id="introT">وين بتوصل من المنصة؟</h2><p>المصانع اللي حولك، والوظائف اللي يوصلك لها هذا المسار، في 46 ثانية.</p></div>
+    <div class="iv-panel" id="reach">
+      <div class="iv-plate"><span class="iv-led"></span><b>PowerLogic</b><span>من المنصة إلى المصنع · 0:46</span></div>
+      <div class="iv-screen">
+        <video src="img/promo/reach.mp4?v=2" poster="img/promo/reach.jpg" preload="metadata" playsinline muted width="1280" height="720" aria-label="فيديو: الوظائف التي يوصلك لها المسار"></video>
+        <button class="iv-start" type="button" aria-label="شغّل الفيديو بالموسيقى من البداية"><span class="iv-cap"><b>I</b></span><span class="iv-say">🔊 شغّل الصوت</span></button>
+      </div>
+      <div class="iv-bus" aria-hidden="true"><i></i></div>
+      <nav class="iv-lamps five" aria-label="أقسام الفيديو">
+        <button type="button" data-t="0"><i></i>المصانع</button>
+        <button type="button" data-t="11"><i></i>وين بتوصل؟</button>
+        <button type="button" data-t="15"><i></i>4 وظائف</button>
+        <button type="button" data-t="31"><i></i>تدرّب هنا</button>
+        <button type="button" data-t="38"><i></i>سجّل مجاناً</button>
+      </nav>
+      <span class="iv-screw" aria-hidden="true"></span><span class="iv-screw" aria-hidden="true"></span><span class="iv-screw" aria-hidden="true"></span><span class="iv-screw" aria-hidden="true"></span>
+    </div>
+  </section>
+  <section class="wrap" id="resume"></section>
+  <section class="wrap stats-row" id="stats">
+    <div><b data-to="8">0</b><span>محاكيات</span></div><div><b data-to="14">0</b><span>مشهد 3D لبرمجة PLC</span></div>
+    <div><b data-to="10">0</b><span>شركات إنفيرتر</span></div><div><b id="nLessons2" data-to="0">0</b><span>درس</span></div>
+  </section>
+
+  <section class="wrap live" id="live"></section>
+  <section class="wrap" id="rails" aria-label="قطع المحاكي"></section>
+
+  <!-- 2. Realistic vs diagram -->
+  <section class="wrap" id="compare">
+    <h2 class="sec-title">نفس الدائرة: بالشكل الواقعي وبالمخطط</h2>
+    <p class="sec-sub">اسحب الخط الأصفر وقارن. كل ما تراه في المخطط تبنيه بيدك على اللوحة في المحاكي.</p>
+    <div class="compare" id="cmp">
+      <div class="cmp-layer cmp-a" id="cmpA"></div>
+      <div class="cmp-layer cmp-b" id="cmpB"></div>
+      <div class="cmp-handle" id="cmpH"><span>⇆</span></div>
+      <span class="cmp-tag a">الشكل الواقعي</span><span class="cmp-tag b">المخطط</span>
+    </div>
+  </section>
+
+  <!-- 3. Classic control -->
+  <section class="wrap feature">
+    <div><span class="kicker">التحكم الكلاسيكي</span><h2>ابنِ لوحة تحكم كاملة من بيتك</h2>
+      <p>تشاهد الشرح ثم تفتح باني اللوحات: تختار القطع، توصّل الأسلاك كما تريد، وتشغّل. المحاكي يحسب الدائرة فعلياً، فالقصر يفصل القاطع والفاز الناقص يُطنّن المحرك.</p>
+      <a class="btn pri" href="builder.html">افتح باني اللوحات</a></div>
+    <div class="chips" id="classicChips"></div>
+  </section>
+
+  <!-- 4. Diagrams -->
+  <section class="wrap feature alt">
+    <div><span class="kicker">رسم المخططات</span><h2>ارسم مخططك واختبره قبل التنفيذ</h2>
+      <p>ترسم مخطط التحكم، وتضغط Simulate، فتشاهد مخطط القدرة والمحرك يعملان معاً. انسَ التعشيق مرة واحدة وسترى القصر بعينك.</p>
+      <div class="tabs"><a class="btn" href="diagram.html?ex=0">مخطط التحكم</a><a class="btn" href="diagram.html?ex=2">مخطط القدرة: نجمة / دلتا</a></div></div>
+    <div class="chips"><a class="chip" href="diagram.html?ex=0">⚡ تشغيل مباشر</a><a class="chip" href="diagram.html?ex=1">🔁 عكس حركة مع تعشيق</a><a class="chip" href="diagram.html?ex=2">⭐ نجمة / دلتا</a></div>
+  </section>
+
+  <!-- 5. PLC -->
+  <section class="wrap">
+    <span class="kicker">التحكم المبرمج PLC</span><h2>برمج PLC من المتصفح وشغّل مصنعاً كاملاً</h2>
+    <p class="sec-sub">تكتب Ladder وتضغط RUN فتتحرك الآلات أمامك بالأبعاد الثلاثية. لكل مشهد مهمة وحل جاهز.</p>
+    <figure class="fl-panel" aria-label="خط تعبئة حقيقي يعمل">
+      <div class="fl-screen">
+        <video src="img/promo/factory-line.mp4" poster="img/promo/factory-line.jpg" preload="auto" muted loop playsinline width="1280" height="720" aria-hidden="true"></video>
+        <span class="fl-run"><i></i> PLC · RUN</span>
+        <span class="fl-tag" data-io="Q0.0" style="--x:13%;--y:60%"><i class="b"></i>Q0.0 السير الناقل</span>
+        <span class="fl-tag" data-io="Q0.1" style="--x:41%;--y:41%"><i class="o"></i>Q0.1 ماكينة التعبئة</span>
+        <span class="fl-tag" data-io="I0.0" style="--x:66%;--y:66%"><i class="g"></i>I0.0 حساس القنينة</span>
+      </div>
+      <div class="fl-hmi" id="flHmi"></div>
+      <figcaption>خط تعبئة حقيقي يعمل بالمنطق نفسه الذي تبرمجه هنا: حساس يقرأ القنينة، والـ PLC يشغّل السير والماكينة. <small>الفيديو: <a href="https://commons.wikimedia.org/wiki/File:ALeCoq_tootmisliin.ogv" target="_blank" rel="noopener">Sillerkiil</a> · CC BY-SA 4.0 · Wikimedia Commons</small></figcaption>
+      <span class="iv-screw" aria-hidden="true"></span><span class="iv-screw" aria-hidden="true"></span><span class="iv-screw" aria-hidden="true"></span><span class="iv-screw" aria-hidden="true"></span>
+    </figure>
+    <div class="scene-grid" id="sceneGrid"></div>
+    <p style="text-align:center"><a class="btn" href="factory.html">🏭 أو صمّم خط إنتاجك الخاص في المصنع ثلاثي الأبعاد</a></p>
+  </section>
+
+  <!-- 6. Inverters -->
+  <section class="wrap feature">
+    <div><span class="kicker">الإنفيرترات الصناعية</span><h2>برمج إنفيرترات 10 شركات</h2>
+      <p>لكل شركة أرقام بارامتراتها وأكواد أعطالها وأسماء أطرافها. توصّل الجهاز وتبرمجه من شاشته وتشغّل المحرك.</p>
+      <ul class="ticks"><li><b>توصيل كامل:</b> القدرة والمحرك وأطراف التحكم</li><li><b>برمجة من الشاشة:</b> بأرقام بارامترات كل شركة</li><li><b>تشخيص الأعطال:</b> تقرأ الكود وتعرف السبب</li></ul></div>
+    <div class="chips" id="brandChips"></div>
+  </section>
+
+  <!-- 7. Pneumatics -->
+  <section class="wrap feature alt">
+    <div><span class="kicker">الأنظمة الهوائية</span><h2>شاهد الدائرة الهوائية بالشكل الواقعي والمخطط</h2>
+      <p>أصعب ما في الهوائيات ربط الرمز بالقطعة. هنا تشغّل الأسطوانة والصمام، وبضغطة واحدة ترى نفس الدائرة مخططاً ISO وهي تعمل.</p>
+      <a class="btn pri" href="pneumatic.html">افتح محاكي الهوائيات</a></div>
+    <div class="chips"><a class="chip" href="pneumatic.html">🔩 الشكل الواقعي</a><a class="chip" href="pneumatic.html">📐 المخطط ISO</a><a class="chip" href="plc3d.html?scene=press">🛠️ مكبس هوائي بالـ PLC</a></div>
+  </section>
+
+  <!-- 8. Devices -->
+  <section class="wrap devices">
+    <h2 class="sec-title">كل المحاكيات تعمل على أي جهاز</h2>
+    <p class="sec-sub">تفتح من المتصفح وتكمل تدريبك من أي مكان.</p>
+    <div class="phone"><div class="phone-screen"><iframe src="pneumatic.html?embed=1" title="عرض حي" loading="lazy"></iframe></div></div>
+  </section>
+
+  <!-- 9. Tools -->
+  <section class="wrap">
+    <h2 class="sec-title">حساباتك. أبسط.</h2>
+    <p class="sec-sub">حاسبات وأدلة جاهزة تختصر عليك الحساب والبحث في العمل الحقيقي.</p>
+    <div class="grid g3">
+      <a class="card sim-card" href="tools.html?tab=cable"><div class="ic">🔌</div><h3>حاسبة مقطع الكابل</h3><p>مع هبوط الجهد ومعامل التخفيض.</p></a>
+      <a class="card sim-card" href="tools.html?tab=motor"><div class="ic">⚙️</div><h3>حاسبة حماية المحرك</h3><p>الأوفرلود والكونتاكتور والقاطع والكابل.</p></a>
+      <a class="card sim-card" href="tools.html?tab=bus"><div class="ic">▤</div><h3>حاسبة البسبار</h3><p>مقاس القضيب النحاسي حسب التيار.</p></a>
+      <a class="card sim-card" href="tools.html?tab=faults"><div class="ic">🩺</div><h3>دليل أعطال الإنفيرتر</h3><p>ابحث بالكود واعرف السبب والحل.</p></a>
+      <a class="card sim-card" href="trouble.html"><div class="ic">🛠</div><h3>المشاكل الشائعة وحلولها</h3><p>48 مشكلة: الأسباب وكيف تفحص والحل، مع تمرين لكل واحدة.</p></a>
+      <a class="card sim-card" href="tools.html?tab=how"><div class="ic">〰️</div><h3>كيف يعمل الإنفيرتر؟</h3><p>شرح تفاعلي لـ V/f و PWM.</p></a>
+    </div>
+  </section>
+
+
+  <!-- 11. Inside a lesson -->
+  <section class="wrap">
+    <h2 class="sec-title">ما تتفرّج وبس… إنت اللي بتشغّل</h2>
+    <p class="sec-sub">بعد كل شرح: تجرّب، ترسم، تصلّح العطل بيدك، ثم تختبر نفسك.</p>
+    <div class="tabs" id="insideTabs" style="justify-content:center"></div>
+    <div class="inside card" id="inside"></div>
+  </section>
+
+  <!-- 12. FAQ -->
+  <section class="wrap faq">
+    <h2 class="sec-title">أسئلة شائعة</h2>
+    <details><summary>هل المسار مناسب للمبتدئين؟</summary><p>نعم. يبدأ من مكونات اللوحة وأبسط دائرة، ولا يفترض أي خبرة سابقة.</p></details>
+    <details><summary>هل أحتاج تثبيت برامج أو شراء قطع؟</summary><p>لا. كل المحاكيات تعمل في المتصفح، وتقدّمك يُحفظ على جهازك.</p></details>
+    <details><summary>هل المحاكيات تعمل على الجوال؟</summary><p>نعم، على الجوال والتابلت واللابتوب. الشاشة الأكبر أريح لباني اللوحات والمشاهد ثلاثية الأبعاد.</p></details>
+    <details><summary>هل أرقام بارامترات الإنفيرترات حقيقية؟</summary><p>مأخوذة من الأدلة المنشورة لطراز شائع من كل شركة. قبل العمل على جهاز حقيقي راجع دليل طرازك بالضبط.</p></details>
+    <details><summary>هل المحاكي يغني عن التدريب العملي؟</summary><p>يعطيك الفهم والجرأة والتجربة بلا خطر، لكن العمل على لوحات حقيقية يحتاج إشرافاً وقواعد سلامة.</p></details>
+    <details><summary>كيف يُحفظ تقدّمي؟</summary><p>في متصفحك تلقائياً. وإذا سجّلت حساباً مجانياً يُحفظ تقدّمك فيه وتكمل من أي جهاز.</p></details>
+  </section>
+
+  <!-- 13. CTA -->
+  <section class="wrap cta">
+    <h2>جاهز تبدأ؟</h2>
+    <a class="btn pri" href="courses.html">ابدأ المسار الآن</a>
+  </section>
+</main>
+<footer>مختبر التحكم الصناعي · مسار تعليمي مجاني يعمل في المتصفح · <a href="privacy.html">سياسة الخصوصية</a></footer>
+<script src="js/ladder.js?v=2663"></script>
+<script src="js/fl-plc.js?v=2783"></script>
+<script src="js/scenes3d.js?v=2663"></script>
+<script src="js/drives.js?v=2663"></script>
+<script src="js/course-plc.js?v=2685"></script><script src="js/course-plc-projects.js?v=2685"></script><script src="js/course-plc-extra.js?v=2685"></script><script src="js/course-data.js?v=2724"></script><script src="js/drives.js?v=2663"></script><script src="js/lessons-vfd.js?v=2741"></script>
+<script src="js/faults.js?v=2663"></script>
+<script src="js/art.js?v=2669"></script>
+<script src="js/hero-plc.js?v=2672"></script>
+<script src="js/intro-video.js?v=2783"></script>
+<script src="js/live.js?v=2663"></script>
+<script src="js/content.js?v=2713" data-apply data-next="js/home.js?v=2784 js/rails.js?v=2667"></script>
+</body>
+</html>
