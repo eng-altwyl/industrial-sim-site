@@ -134,6 +134,22 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
       window.openAuth ? openAuth(tab) : (location.href = href);
     };
     acc.onclick = open('in'); up.onclick = open('up');
+    // Free-seat offer: once per visit for visitors without an account; after 30 s it opens the sign-up window.
+    if (here !== 'account.html' && !sessionStorage.getItem('seat-pop')) addEventListener('DOMContentLoaded', () => {
+      sessionStorage.setItem('seat-pop', '1');
+      const p = document.createElement('div'); p.className = 'seat-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'seat-h');
+      p.innerHTML = `<div class="seat-box"><button type="button" class="seat-x" aria-label="إغلاق">×</button><h2 id="seat-h">🎓 احجز مقعدك المجاني في مختبر التحكم الصناعي</h2>
+        <p>بمبادرة كريمة من شركة POWER LOGIC، التدريب الكامل على المنصة متاح مجاناً <b>لفترة محدودة</b>.</p>
+        <b>شروط الحصول على المقعد المجاني:</b><ol><li>إنشاء حساب على المنصة.</li><li>الاستمرار في الدخول، وإكمال درس واحد على الأقل كل يومين.</li><li>دعوة أصدقائك وزملائك لتعمّ الفائدة.</li></ol>
+        <div class="seat-acts"><button type="button" class="btn pri seat-go">سجّل الآن واحجز مقعدك</button><small>تنتقل إلى التسجيل تلقائياً بعد <b class="seat-n">30</b> ثانية</small></div><div class="seat-bar"><i></i></div></div>`;
+      document.body.appendChild(p);
+      let n = 30;
+      const done = go => { clearInterval(t); p.remove(); if (go) up.click(); };
+      const t = setInterval(() => { p.querySelector('.seat-n').textContent = --n; if (n <= 0) done(true); }, 1000);
+      p.querySelector('.seat-go').onclick = () => done(true);
+      p.querySelector('.seat-x').onclick = () => done(false);
+      p.querySelector('.seat-go').focus();
+    });
   }
   // The assistant (js/coach.js) is on every page except the admin panel; a page inside a lesson is watched by the lesson's own.
   if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2787'; document.body.appendChild(s); });

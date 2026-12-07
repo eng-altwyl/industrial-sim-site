@@ -1757,3 +1757,13 @@ details.vfd-brand{margin:8px 0;padding:10px 14px;border:1px solid #cbd5e1;border
 .as-glow{box-shadow:0 0 0 3px #22c55e88 !important;border-color:#16a34a !important;position:relative}
 @media (prefers-reduced-motion:no-preference){.as-glow{animation:asglowbtn 1.4s ease-in-out infinite}}
 @keyframes asglowbtn{50%{box-shadow:0 0 0 7px #22c55e44}}
+.seat-pop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(30,16,50,.55)}
+.seat-box{position:relative;width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--txt);border-radius:18px;padding:24px;box-shadow:0 24px 60px -18px rgba(15,23,42,.6)}
+.seat-box h2{margin:0 0 10px;font-size:1.3rem;line-height:1.5;padding-inline-end:28px}
+.seat-box ol{margin:8px 0 14px;padding-inline-start:22px;line-height:1.9}
+.seat-x{position:absolute;top:10px;inset-inline-end:12px;border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--mut)}
+.seat-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seat-bar{height:4px;background:var(--line);border-radius:4px;margin-top:14px;overflow:hidden}
+.seat-bar i{display:block;height:100%;background:#7c3aed;animation:seat-t 30s linear forwards}
+@keyframes seat-t{from{width:100%}to{width:0}}
+@media (prefers-reduced-motion:reduce){.seat-bar i{animation:none}}
