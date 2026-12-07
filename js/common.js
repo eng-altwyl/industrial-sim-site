@@ -85,7 +85,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
   addEventListener('DOMContentLoaded', async () => {
     if (!window.supabase) await add('vendor/supabase/supabase.min.js?v=2676');
     if (!window.Backend) await add(base + 'backend.js?v=2705');
-    if (!window.ProgressSync) await add(base + 'sync.js?v=2779');
+    if (!window.ProgressSync) await add(base + 'sync.js?v=2788');
   });
 })();
 

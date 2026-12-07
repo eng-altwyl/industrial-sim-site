@@ -88,7 +88,15 @@
     const n = (await sb.from('messages').select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('reply_seen', false)).count || 0;
     if (n && sessionStorage.getItem('site-replies') !== String(n) && !/account\.html/.test(location.pathname)) toast('✉ وصلك رد من الإدارة', 'account.html#messages');
     sessionStorage.setItem('site-replies', n);
-    if (localStorage.getItem('site-admin') !== '1') return;
+    if (localStorage.getItem('site-admin') !== '1') {
+      // a message from the staff (to this trainee or to everyone) not opened yet: once per visit, until they open their inbox
+      const [{ data: nt }, { data: rd }] = await Promise.all([sb.from('notices').select('id,created_at').order('created_at', { ascending: false }).limit(1), sb.from('notice_reads').select('seen_at').maybeSingle()]);
+      const last = nt && nt[0];
+      if (last && (!rd || new Date(last.created_at) > new Date(rd.seen_at)) && sessionStorage.getItem('site-notice') !== String(last.id) && !/account\.html/.test(location.pathname)) {
+        sessionStorage.setItem('site-notice', last.id); toast('📬 وصلتك رسالة من إدارة المنصة', 'account.html#inbox');
+      }
+      return;
+    }
     const { data } = await sb.from('messages').select('id,name').eq('status', 'new').neq('user_id', uid).order('id', { ascending: false }).limit(1);
     const guest = (await sb.from('messages').select('id,name').eq('status', 'new').is('user_id', null).order('id', { ascending: false }).limit(1)).data;
     const top = [...(data || []), ...(guest || [])].sort((a, b) => b.id - a.id)[0], seen = +localStorage.getItem('site-last-msg') || 0;
