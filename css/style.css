@@ -1763,7 +1763,4 @@ details.vfd-brand{margin:8px 0;padding:10px 14px;border:1px solid #cbd5e1;border
 .seat-box ol{margin:8px 0 14px;padding-inline-start:22px;line-height:1.9}
 .seat-x{position:absolute;top:10px;inset-inline-end:12px;border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--mut)}
 .seat-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.seat-bar{height:4px;background:var(--line);border-radius:4px;margin-top:14px;overflow:hidden}
-.seat-bar i{display:block;height:100%;background:#7c3aed;animation:seat-t 30s linear forwards}
-@keyframes seat-t{from{width:100%}to{width:0}}
-@media (prefers-reduced-motion:reduce){.seat-bar i{animation:none}}
+.seat-strip{position:fixed;z-index:85;inset-inline:12px;bottom:12px;border:0;border-radius:14px;padding:12px 14px;background:#4c1d95;color:#fff;font:inherit;font-weight:700;box-shadow:0 12px 30px -10px rgba(15,23,42,.6);cursor:pointer}

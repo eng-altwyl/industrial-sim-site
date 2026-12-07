@@ -134,21 +134,41 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
       window.openAuth ? openAuth(tab) : (location.href = href);
     };
     acc.onclick = open('in'); up.onclick = open('up');
-    // Free-seat offer: once per visit for visitors without an account; after 30 s it opens the sign-up window.
+    // Free-seat offer for visitors without an account, once per visit: after 20 s of browsing or at the first click into a
+    // lesson or simulator (then the click carries on when they close it). Phones get a bottom bar instead of a full overlay.
     if (here !== 'account.html' && !sessionStorage.getItem('seat-pop')) addEventListener('DOMContentLoaded', () => {
-      sessionStorage.setItem('seat-pop', '1');
-      const p = document.createElement('div'); p.className = 'seat-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'seat-h');
-      p.innerHTML = `<div class="seat-box"><button type="button" class="seat-x" aria-label="إغلاق">×</button><h2 id="seat-h">🎓 احجز مقعدك المجاني في مختبر التحكم الصناعي</h2>
-        <p>بمبادرة كريمة من شركة POWER LOGIC، التدريب الكامل على المنصة متاح مجاناً <b>لفترة محدودة</b>.</p>
-        <b>شروط الحصول على المقعد المجاني:</b><ol><li>إنشاء حساب على المنصة.</li><li>الاستمرار في الدخول، وإكمال درس واحد على الأقل كل يومين.</li><li>دعوة أصدقائك وزملائك لتعمّ الفائدة.</li></ol>
-        <div class="seat-acts"><button type="button" class="btn pri seat-go">سجّل الآن واحجز مقعدك</button><small>تنتقل إلى التسجيل تلقائياً بعد <b class="seat-n">30</b> ثانية</small></div><div class="seat-bar"><i></i></div></div>`;
-      document.body.appendChild(p);
-      let n = 30;
-      const done = go => { clearInterval(t); p.remove(); if (go) up.click(); };
-      const t = setInterval(() => { p.querySelector('.seat-n').textContent = --n; if (n <= 0) done(true); }, 1000);
-      p.querySelector('.seat-go').onclick = () => done(true);
-      p.querySelector('.seat-x').onclick = () => done(false);
-      p.querySelector('.seat-go').focus();
+      let shown = false, bar = null;
+      const SIMS = /(^|\/)(lesson|classic|builder|schematic|diagram|plc|plclab|plcwire|plc3d|lab|factory|vfd|pneumatic|pneubuilder|tools|trouble|ladder-guide)\.html/;
+      const pop = next => {
+        if (bar) bar.remove(), bar = null;
+        const p = document.createElement('div'); p.className = 'seat-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'seat-h');
+        p.innerHTML = `<div class="seat-box"><button type="button" class="seat-x" aria-label="إغلاق">×</button><h2 id="seat-h">🎓 احجز مقعدك المجاني في مختبر التحكم الصناعي</h2>
+          <p>بمبادرة كريمة من شركة POWER LOGIC، التدريب الكامل على المنصة متاح مجاناً <b>لفترة محدودة</b>: دروس ومحاكيات PLC واللوحات الكهربائية والإنفيرترات والهوائيات.</p>
+          <b>شروط الحصول على المقعد المجاني:</b><ol><li>إنشاء حساب على المنصة.</li><li>الاستمرار في الدخول، وإكمال درس واحد على الأقل كل يومين.</li><li>دعوة أصدقائك وزملائك لتعمّ الفائدة.</li></ol>
+          <div class="seat-acts"><button type="button" class="btn pri seat-go">سجّل الآن واحجز مقعدك</button><button type="button" class="btn seat-later">${next ? 'أكمل بدون تسجيل' : 'لاحقاً'}</button></div></div>`;
+        document.body.appendChild(p);
+        const close = () => { p.remove(); removeEventListener('keydown', esc); if (next) location.href = next; };
+        const esc = e => { if (e.key === 'Escape') close(); };
+        addEventListener('keydown', esc);
+        p.querySelector('.seat-go').onclick = () => { p.remove(); removeEventListener('keydown', esc); up.click(); };
+        p.querySelector('.seat-x').onclick = p.querySelector('.seat-later').onclick = close;
+        p.onclick = e => { if (e.target === p) close(); };
+        p.querySelector('.seat-go').focus();
+      };
+      const show = next => {
+        if (shown) return false; shown = true; sessionStorage.setItem('seat-pop', '1'); clearTimeout(t);
+        if (!next && matchMedia('(max-width:560px)').matches) {
+          bar = document.createElement('button'); bar.type = 'button'; bar.className = 'seat-strip'; bar.textContent = '🎓 احجز مقعدك المجاني الآن، العرض لفترة محدودة';
+          bar.onclick = () => pop(); document.body.appendChild(bar);
+        } else pop(next);
+        return true;
+      };
+      const t = setTimeout(() => show(), 20000);
+      document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (!a || shown || a.target || e.ctrlKey || e.metaKey || !SIMS.test(a.getAttribute('href'))) return;
+        e.preventDefault(); show(a.href);
+      }, true);
     });
   }
   // The assistant (js/coach.js) is on every page except the admin panel; a page inside a lesson is watched by the lesson's own.
