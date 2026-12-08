@@ -1818,3 +1818,4 @@ details.vfd-brand{margin:8px 0;padding:10px 14px;border:1px solid #cbd5e1;border
    green and red are kept only for status (running / fault). */
 :root{--txt:#14213D;--mut:#5C6680;--pur2:#045BCC;--pur-l:#EAF2FD;--acc:#F79C0C;--acc2:#D97F06;--yel-l:#FFF4E2}
 @media (max-width:760px){.ch-compact{max-height:30dvh}.ch-compact .ch-body small.muted{display:none}}
+.cl-q.on{color:#14532d}.cl-q.trip{color:#78350f}
