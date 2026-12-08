@@ -141,7 +141,10 @@
     document.body.appendChild(el);
     const box = el.querySelector('.ch-box'), body = el.querySelector('.ch-body'), bub = el.querySelector('.ch-bub'), dot = el.querySelector('.ch-btn i');
     const level = {}, first = {}, told = new Set(), was = new Map(); let quiz = null, idle = Date.now(), nudged = false;
-    const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; if (mode !== 'guide') box.classList.remove('ch-compact'); }; // mode 'watch': a new mistake replaces this text by itself
+    // Phone: the panel is always a short strip that leaves the circuit visible; ⌃ opens it in full until it is closed.
+    const phone = () => matchMedia('(max-width:760px)').matches; let big = false;
+    const fit = () => box.classList.toggle('ch-compact', phone() && !big);
+    const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; fit(); }; // mode 'watch': a new mistake replaces this text by itself
     const watched = () => [window, ...frames()].some(w => (w.COACH || []).length) || !!document.querySelector('#quiz');
     const bubble = (t, b) => { if (!box.hidden) return; bub.innerHTML = `<p>${esc(t)}</p>${b ? `<button type="button" class="btn sm pri" data-ch="check">${esc(b)}</button>` : ''}<button type="button" class="linkish" data-ch="hush">إخفاء</button>`; bub.hidden = false; clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), 12000); };
     // A page introduces itself (html it builds from its own data): the panel opens, explains, and closes by itself
@@ -177,11 +180,10 @@
       const ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', cut: '✂', fault: '🔥', warn: '⚠', done: '🎉' }[st.kind] || '•', k = gMax - todo.length + 1;
       say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}`
         : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
-      if (phone()) { box.classList.add('ch-compact'); if (todo.length) [400, 1500].forEach(ms => setTimeout(showTarget, ms)); } // the board marks the place a moment later
+      if (phone()) { fit(); if (todo.length) [400, 1500].forEach(ms => setTimeout(showTarget, ms)); } // the board marks the place a moment later
     }
     // Phone: the guide shrinks to a short strip at the bottom, says exactly where to tap, and scrolls the glowing place
     // on the board into view (the full panel would cover it). ⌃ in the header brings the full panel back.
-    const phone = () => matchMedia('(max-width:760px)').matches;
     const tapHint = st => ({
       wire: 'اضغط بإصبعك على الطرف الأول الذي يومض، ثم على الطرف الثاني الذي يومض، فيُرسم السلك بينهما. إذا كانت الأطراف صغيرة كبّر اللوحة بزر ＋ في زاويتها أو بإصبعين.',
       do: 'اضغط على القطعة التي تومض في اللوحة' + (document.querySelector('.cl-ops') ? '، أو استخدم الأزرار تحت اللوحة مباشرة' : '') + '.',
@@ -221,8 +223,8 @@
       const m = e.target.closest('[data-ask]'); if (m) { const f = el.querySelector('form'); f.q.value = m.textContent; return f.requestSubmit(); }
       const b = e.target.closest('[data-ch]'); if (!b) return; const c = b.dataset.ch;
       if (c === 'hush') return (bub.hidden = true);
-      if (c === 'big') return box.classList.remove('ch-compact');
-      if (c === 'x') { if (body.dataset.mode === 'guide') { hushed = true; sessionStorage.setItem(hushKey, '1'); } return (box.hidden = true); }
+      if (c === 'big') { big = true; return fit(); }
+      if (c === 'x') { big = false; if (body.dataset.mode === 'guide') { hushed = true; sessionStorage.setItem(hushKey, '1'); } return (box.hidden = true); }
       if (c === 'open' && !box.hidden) return (box.hidden = true);
       box.hidden = false; bub.hidden = true; dot.hidden = true;
       if (c === 'open') return issues().length ? check() : body.innerHTML || say('<p>👋 <span>أنا معك في هذه الصفحة. أراقب ما تبنيه، وأساعدك تفكر في الخطأ قبل أن أعطيك الحل.</span></p><p class="muted">يعمل داخل متصفحك، ولا يرسل ما تكتبه إلى أي مكان.</p>', watched() ? 'watch' : '');
