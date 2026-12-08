@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>اللوحة الكلاسيكية — مختبر التحكم الصناعي</title>
 <link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
-<link rel="stylesheet" href="css/style.css?v=2790">
+<link rel="stylesheet" href="css/style.css?v=2796">
 </head>
 <body>
-<script src="js/common.js?v=2790"></script>
+<script src="js/common.js?v=2794"></script>
 <script src="js/sfx.js?v=2710"></script>
 <main class="wrap">
   <div class="page-title">
@@ -27,6 +27,25 @@
         </div>
       <div class="tabs" id="tools" style="margin-bottom:8px"><button data-tool="wire" class="on">🔌 توصيل</button><button data-tool="meter">📏 فولتميتر</button><button data-tool="ohm">Ω أوميتر</button><button data-tool="clamp">🧲 كلامب</button><button data-tool="megger">🛡 ميجر</button><button data-tool="phase">↻ تتابع الأوجه</button><button data-tool="pen">🖊 قلم فحص</button><button data-tool="why">🔎 لماذا لا يعمل؟</button><button data-tool="size">📐 تغيير مقطع كابل</button><button data-tool="label">🏷 تسمية (بدون سلك)</button></div>
       <div class="board-scroll"><svg id="panel" viewBox="0 0 1000 680" class="scene panel-board"></svg></div>
+      <!-- Operate the panel and load the motor right under the board, so the effect is seen on the circuit at once -->
+      <div class="cl-live">
+        <div class="cl-ops">
+          <button type="button" class="btn sm cl-q" id="q1Btn" aria-pressed="false">Q1 قاطع القدرة <b>مفصول</b></button>
+          <button type="button" class="btn sm cl-q" id="q2Btn" aria-pressed="false">Q2 قاطع التحكم <b>مفصول</b></button>
+          <button type="button" class="btn sm cl-start" id="s2Btn">▶ تشغيل S2</button>
+          <button type="button" class="btn sm cl-stop" id="s1Btn">■ إيقاف S1</button>
+        </div>
+        <div class="cl-sl">
+          <label>حمل المحرك <input type="range" id="load" min="0" max="250" value="70"> <b id="loadV">70%</b></label>
+          <label>ضبط الأوفرلود Ir <input type="range" id="ir" min="4" max="12" step="0.5" value="8"> <b id="irV" dir="ltr">8.0 A</b></label>
+        </div>
+        <div class="cl-meters">
+          <span>تيار المحرك <b id="motI" dir="ltr">0.0 A</b> <small class="muted">(المقنن 8 A · 4 kW)</small></span>
+          <span class="cl-heat">حرارة الأوفرلود <span class="bar"><i id="heat"></i></span> <b id="heatV">0%</b></span>
+          <button class="btn sm" id="f1reset">إعادة ضبط الأوفرلود</button>
+        </div>
+        <details class="cl-how" open><summary>كيف تعمل الدائرة؟ (ما يحدث الآن)</summary><div id="log" class="log"></div></details>
+      </div>
       <p class="muted" style="font-size:.82rem;margin:.5em 0 0">اضغط طرفين لتوصيل سلك · اضغط سلكاً لحذفه · اضغط ذراع القاطع لرفعه · اضغط الزر الأخضر S2 للتشغيل والأحمر S1 للإيقاف · الخط الأحمر المتحرك = تيار يسري</p>
     </div>
     <div class="grid">
@@ -35,14 +54,6 @@
         <div class="io-list" id="status" style="margin-top:10px"></div></div>
       <div class="card"><h3>القياس</h3><div class="lcd" id="lcd">---</div><div class="muted" id="meterInfo" style="font-size:.85rem">اختر أداة قياس من الأعلى ثم اضغط الأطراف أو السلك.</div></div>
       <div class="card"><h3>مراقبة النظام</h3><div id="sysmon" class="sysmon"></div></div>
-      <div class="card"><h3>الحمل والأوفرلود</h3>
-        <label>حمل المحرك <input type="range" id="load" min="0" max="250" value="70"> <b id="loadV">70%</b></label><br>
-        <label>ضبط الأوفرلود Ir <input type="range" id="ir" min="4" max="12" step="0.5" value="8"> <b id="irV">8.0 A</b></label>
-        <p class="muted" style="font-size:.85rem;margin:.4em 0">تيار المحرك المقنن 8 A (4 kW). حرارة الأوفرلود:</p>
-        <div class="bar"><i id="heat"></i></div>
-        <button class="btn sm" id="f1reset" style="margin-top:8px">إعادة ضبط الأوفرلود</button>
-      </div>
-      <div class="card"><h3>كيف تعمل الدائرة؟</h3><div id="log" class="log"></div></div>
     </div>
   </div>
 
@@ -67,10 +78,10 @@
     </div>
   </section>
 </main>
-<script src="js/wireboard.js?v=2764"></script>
+<script src="js/wireboard.js?v=2793"></script>
 <script src="js/parts-know.js?v=2757"></script>
-<script src="js/parts-info.js?v=2757"></script>
-<script src="js/electric.js?v=2711"></script>
+<script src="js/parts-info.js?v=2791"></script>
+<script src="js/electric.js?v=2793"></script>
 <script src="js/panel-examples.js?v=2722"></script>
 <script src="js/narrate.js?v=2663"></script>
 <script src="js/instruments.js?v=2712"></script>
@@ -78,6 +89,6 @@
 <script src="js/sheet-io.js?v=2677"></script>
 <script src="js/panel-check.js?v=2664"></script>
 <script src="js/assist.js?v=2787"></script>
-<script src="js/classic.js?v=2709"></script>
+<script src="js/classic.js?v=2794"></script>
 </body>
 </html>

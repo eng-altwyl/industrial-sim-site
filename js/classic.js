@@ -57,6 +57,12 @@
   $('#btnClear').onclick = () => { board.load({ parts: board.save().parts, wires: [] }); say('تم مسح كل الأسلاك.'); };
   $('#load').oninput = e => { P('M1').props.load = +e.target.value; $('#loadV').textContent = e.target.value + '%'; };
   $('#ir').oninput = e => { P('F1').props.Ir = +e.target.value; $('#irV').textContent = (+e.target.value).toFixed(1) + ' A'; board.render(); };
+  // The same controls as on the board, under it: breakers raise/lower, S2/S1 are held like real push-buttons.
+  const op = (id, n, d) => { const p = P(id); TY[p.type].ctl(p, n, d); };
+  $('#q1Btn').onclick = () => op('Q1', 'lever', true);
+  $('#q2Btn').onclick = () => op('Q2', 'lever', true);
+  hold($('#s2Btn'), v => op('S2', 'push', v));
+  hold($('#s1Btn'), v => op('S1', 'push', v));
   $('#f1reset').onclick = () => {
     if ((P('F1').st.heat || 0) >= 40) return say('الأوفرلود ما زال ساخناً، انتظر حتى يبرد ثم أعد الضبط.', 'bad');
     Electric.resetAll(board); say('تمت إعادة ضبط الأوفرلود.', 'ok');
@@ -81,7 +87,14 @@
     monitor(dt);
     const vals = { K1: P('K1').st.on, RUN: P('M1').st.mode === 'run', H1: P('H1').st.lit, H2: P('H2').st.lit, TRIP: P('F1').st.trip, CTRL: P('Q2').st.on };
     for (const k in sled) sled[k].classList.toggle('on', !!vals[k]);
-    $('#heat').style.width = Math.min(100, (P('F1').st.heat || 0) / 1.5) + '%';
+    const heat = Math.min(100, (P('F1').st.heat || 0) / 1.5), I = P('M1').st.I || 0;
+    $('#heat').style.width = heat + '%'; $('#heatV').textContent = Math.round(heat) + '%';
+    $('#heat').parentElement.classList.toggle('hot', heat >= 60);
+    $('#motI').textContent = I.toFixed(1) + ' A'; $('#motI').classList.toggle('over', I > P('F1').props.Ir);
+    [['Q1', '#q1Btn'], ['Q2', '#q2Btn']].forEach(([id, sel]) => {
+      const q = P(id).st, b = $(sel), t = q.trip ? 'فصل (Trip)' : q.on ? 'مرفوع' : 'مفصول';
+      if (b.lastElementChild.textContent !== t) { b.lastElementChild.textContent = t; b.setAttribute('aria-pressed', !!q.on); b.classList.toggle('on', !!q.on); b.classList.toggle('trip', !!q.trip); }
+    });
   });
 
   /* ---------- Temperature controller (ON/OFF with hysteresis) ---------- */
@@ -107,7 +120,7 @@
       tc.acc = 0; tc.hist.push([tc.T, tc.sv, tc.out]); if (tc.hist.length > 300) tc.hist.shift();
       const W = cv.width, H = cv.height, y = t => H - 20 - (t / 300) * (H - 30);
       g.clearRect(0, 0, W, H);
-      g.fillStyle = '#97a3c4'; g.font = '12px sans-serif';
+      g.fillStyle = '#97a3c4'; g.font = '12px sans-serif'; g.direction = 'ltr'; g.textAlign = 'left'; // the page is RTL: without this the axis labels fall off the left edge
       [0, 100, 200, 300].forEach(t => { g.fillText(t + '°', 4, y(t) + 4); g.fillStyle = '#26315a'; g.fillRect(34, y(t), W, 1); g.fillStyle = '#97a3c4'; });
       const x = i => 34 + i * (W - 40) / 300;
       tc.hist.forEach(([, , o], i) => { if (o) { g.fillStyle = '#ffb70333'; g.fillRect(x(i), H - 18, 3, 8); } });

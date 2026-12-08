@@ -8,8 +8,10 @@
     const B = { parts: [], wires: [], color: '#dc2626', selTerm: null, selPart: null, pending: null, probes: [], painting: false, toolCbs: [] };
     // Changing the tool ends colour-painting and clears the meter probes; instruments listen through toolCbs.
     let tool = 'wire';
+    let symView = false; try { symView = localStorage.getItem('wb-symview') === '1'; } catch {}
     Object.defineProperty(B, 'tool', { get: () => tool, set: v => { tool = v; B.probes = []; B.pickColor(B.color, false); B.toolCbs.forEach(f => f(v)); if (gTerms) renderTerms(); } });
     svg.innerHTML = `${opt.background || ''}<g class="wb-parts"></g><g class="wb-wires"></g><g class="wb-terms"></g><g class="wb-nodes"></g><g class="wb-flags"></g>`;
+    if (svg.classList) svg.classList.toggle('wb-symview', symView);
     const gParts = svg.querySelector('.wb-parts'), gWires = svg.querySelector('.wb-wires'), gTerms = svg.querySelector('.wb-terms'), gNodes = svg.querySelector('.wb-nodes'), gFlags = svg.querySelector('.wb-flags');
     const T = p => TYPES[p.type];
     const byId = id => B.parts.find(p => p.id === id);
@@ -170,9 +172,11 @@
         }).join('');
       }).join('') + (guideOn && glow.length === 2 ? `<path class="wb-guide" d="${path(glow[0], glow[1], B.wires.length)}"/>` : '');
     }
+    // Electrical parts also carry their IEC symbol; the board's "رمز" button shows one or the other (CSS: svg.wb-symview).
+    const elec = t => window.Electric && Electric.symbol && Electric.TYPES[Object.keys(Electric.TYPES).find(k => Electric.TYPES[k] === t)] === t;
     function renderPart(p) {
-      const [w] = T(p).size(p);
-      return `<g class="wb-part ${B.selPart === p ? 'sel' : ''} ${p.id === glowPart ? 'as-part' : ''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">${T(p).draw(p)}<text class="wb-pid" x="${w / 2}" y="-6">${p.id}</text></g>`;
+      const [w] = T(p).size(p), t = T(p), body = elec(t) ? `<g class="pv-real">${t.draw(p)}</g>${Electric.symbol(t, p)}` : t.draw(p);
+      return `<g class="wb-part ${B.selPart === p ? 'sel' : ''} ${p.id === glowPart ? 'as-part' : ''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">${body}<text class="wb-pid" x="${w / 2}" y="-6">${p.id}</text></g>`;
     }
     B.render = () => {
       gParts.innerHTML = B.parts.map(renderPart).join('');
@@ -181,6 +185,7 @@
     };
     B.live = () => B.parts.forEach(p => {
       T(p).live && p._g && T(p).live(p, p._g);
+      if (p._g && symView && elec(T(p))) Electric.symLive(T(p), p, p._g);
       // Show where the fault is: red = failed (tripped, burnt, welded, blown), orange = overheating.
       if (!p._g) return;
       const st = p.st, lim = st.rating ? (T(p).thermal ? 150 : T(p).breaker ? 300 : 400) : 0;
@@ -365,8 +370,9 @@
     const host = svg.parentElement;
     if (host) {
       host.classList.add('wb-host');
-      host.insertAdjacentHTML('beforeend', `<div class="wb-zoom" dir="ltr"><button type="button" data-z="in" aria-label="تكبير">+</button><button type="button" data-z="out" aria-label="تصغير">−</button><button type="button" data-z="fit" aria-label="ملاءمة الشاشة">⤢</button><button type="button" data-z="nodes" class="${B.showNodes ? 'on' : ''}" aria-label="أرقام النقاط">#</button></div><div class="wb-hint" hidden><i></i>اضغط أي سلك ليأخذ هذا اللون · اضغط اللون مرة ثانية للرجوع للحذف</div>`);
-      host.querySelector('.wb-zoom').addEventListener('click', e => { const z = e.target.closest('[data-z]')?.dataset.z; if (z === 'in') B.zoom(1.4); if (z === 'out') B.zoom(1 / 1.4); if (z === 'fit') B.fit(); if (z === 'nodes') { B.toggleNodes(); e.target.classList.toggle('on', B.showNodes); } });
+      host.insertAdjacentHTML('beforeend', `<div class="wb-zoom" dir="ltr"><button type="button" data-z="in" aria-label="تكبير">+</button><button type="button" data-z="out" aria-label="تصغير">−</button><button type="button" data-z="fit" aria-label="ملاءمة الشاشة">⤢</button><button type="button" data-z="nodes" class="${B.showNodes ? 'on' : ''}" aria-label="أرقام النقاط">#</button>${Object.values(TYPES).some(elec) ? `<button type="button" data-z="sym" class="wb-symbtn${symView ? ' on' : ''}" aria-pressed="${symView}" title="عرض القطع كرموز المخطط" aria-label="عرض القطع كرموز المخطط">⎍</button>` : ''}</div><div class="wb-hint" hidden><i></i>اضغط أي سلك ليأخذ هذا اللون · اضغط اللون مرة ثانية للرجوع للحذف</div>`);
+      host.querySelector('.wb-zoom').addEventListener('click', e => { const z = e.target.closest('[data-z]')?.dataset.z; if (z === 'in') B.zoom(1.4); if (z === 'out') B.zoom(1 / 1.4); if (z === 'fit') B.fit(); if (z === 'nodes') { B.toggleNodes(); e.target.classList.toggle('on', B.showNodes); }
+        if (z === 'sym') { symView = !symView; localStorage.setItem('wb-symview', symView ? '1' : ''); svg.classList.toggle('wb-symview', symView); e.target.classList.toggle('on', symView); e.target.setAttribute('aria-pressed', symView); B.live(); } });
     }
 
     // ----- part info card: press and hold a part (touch) or rest the mouse on it to see its data sheet and live state.

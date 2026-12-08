@@ -81,6 +81,28 @@
     pFC: { what: 'صمام خانق باتجاه واحد: يخنق الهواء في اتجاه ويمرره حراً في الآخر.', specs: ['ركّبه ليخنق الهواء الخارج (Meter-out)'], tip: 'الخنق على الخروج يعطي حركة ناعمة ثابتة.' },
   };
 
+  // Real parts on the market that do the same job (examples for comparison; series and common codes, check the maker's catalogue).
+  const sw22 = ['Siemens SIRIUS ACT 3SU1', 'Eaton M22'];
+  const MARKET = {
+    mcb1: ['Schneider Acti9 iC60N 1P C6', 'ABB S201 C6', 'Siemens 5SL6 1P C6', 'Hager MCN106'],
+    mcb3: ['Schneider Acti9 iC60N 3P C16', 'ABB S203 C16', 'Siemens 5SL6316-7 (3P C16)', 'Hager MCN316'],
+    mpcb: ['Schneider TeSys GV2ME14 (6–10A)', 'Siemens SIRIUS 3RV2011-1JA10 (7–10A)', 'ABB MS132-10 (6.3–10A)', 'Eaton PKZM0-10 (6.3–10A)'],
+    contactor: ['Schneider TeSys D LC1D09P7 / LC1D18P7 (ملف 230V AC)', 'Siemens SIRIUS 3RT2016 (9A) / 3RT2025 (17A)', 'ABB AF09 / AF16', 'Eaton DILM9 / DILM17'],
+    relay: ['Schneider Zelio RXM2AB2P7 (2 تلامس، ملف 230V AC)', 'Finder 55.32 / 40.52 مع قاعدة', 'Omron MY2N', 'Phoenix Contact PLC-RSC'],
+    timer: ['Omron H3CR-A8 (متعدد الوظائف)', 'Finder 80.01', 'Schneider Zelio RE17 / RE22', 'Siemens SIRIUS 3RP25'],
+    overload: ['Schneider TeSys LRD14 (7–10A)', 'Siemens SIRIUS 3RU2116-1JB0 (7–10A)', 'ABB TF42', 'Eaton ZB12'],
+    pbNO: ['Schneider Harmony XB5AA31 (أخضر NO، 22mm)', ...sw22], pbNC: ['Schneider Harmony XB5AA42 (أحمر NC، 22mm)', ...sw22],
+    estop: ['Schneider Harmony XB5AS8445 (فطر 40mm، يُفك بالدوران)', 'Siemens SIRIUS ACT 3SU1 (طوارئ)', 'Eaton M22-PV'],
+    sel2: ['Schneider Harmony XB5AD21 (وضعان)', ...sw22], sel3: ['Schneider Harmony XB5AD33 (ثلاثة أوضاع)', ...sw22],
+    lamp: ['Schneider Harmony XB5AVM3 (أخضر LED 230V) / XB5AVM4 (أحمر)', 'Siemens SIRIUS ACT 3SU1', 'Eaton M22-L'],
+    limit: ['Schneider OsiSense XCKN / XCKJ', 'Omron WLCA2', 'Siemens SIRIUS 3SE5'],
+    float: ['Xylem Flygt ENM-10 (عوامة بكابل)'],
+    motor3: ['Siemens SIMOTICS GP 1LE1', 'ABB M2BAX / M3BP', 'WEG W22'],
+    term: ['Phoenix Contact UT 2.5 / PT 2.5', 'WAGO TOPJOB S 2002', 'Weidmüller WDU 2.5'],
+    dProx: ['Omron E2E', 'SICK IME', 'Pepperl+Fuchs NBB'], dPhoto: ['Omron E3Z', 'SICK W12'],
+  };
+  MARKET.timerOff = MARKET.timer; MARKET.motor6 = MARKET.motor3;
+  for (const k in MARKET) if (SHEETS[k]) SHEETS[k].market = MARKET[k];
   // Schematic symbols and PLC devices that are the same part as a sheet above.
   for (const [k, v] of Object.entries({ sSupply: 'supply', sQ3: 'mcb3', sQ1: 'mcb1', sTimer: 'timer', sBtnNO: 'pbNO', sBtnNC: 'pbNC', sSel: 'sel2', sLamp: 'lamp', sMotor3: 'motor3', sMotor6: 'motor6',
     dPbNO: 'pbNO', dPbNC: 'pbNC', dSel: 'sel2', dLimit: 'limit', dFloat: 'float', dLampG: 'dLamp', dLampR: 'dLamp', dLampY: 'dLamp', fSensor: 'dPhoto' })) SHEETS[k] = SHEETS[v];
@@ -117,6 +139,7 @@
   const body = (D, names, conn) => `${D.what ? `<p class="pi-what">${esc(D.what)}</p>` : ''}
     ${names.length ? `<h5>الأطراف</h5><table class="pi-t">${rows(D, names, conn)}</table>` : ''}
     ${D.specs ? `<h5>ورقة البيانات</h5><ul class="pi-specs">${D.specs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${D.market ? `<h5>قطع حقيقية مكافئة في السوق</h5><ul class="pi-specs pi-market">${D.market.map(x => `<li dir="auto">${esc(x)}</li>`).join('')}</ul><p class="prop-note">أمثلة للمقارنة. راجع كتالوج الشركة المصنّعة قبل الشراء.</p>` : ''}
     ${D.tip ? `<p class="pi-tip">💡 ${esc(D.tip)}</p>` : ''}`;
   const names = (t, p) => (t.terms ? t.terms(p).map(([n]) => n) : []);
 
@@ -175,6 +198,7 @@
         ${props ? `<h5>المقننات والضبط</h5><table class="pi-t">${props}</table>` : ''}
         ${D.specs ? `<h5>ورقة البيانات</h5><ul class="pi-specs">${D.specs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         ${termRows ? `<details class="pi-terms"${Kn ? '' : ' open'}><summary>الأطراف (${terms.length})</summary><table class="pi-t">${termRows}</table></details>` : ''}
+        ${D.market ? `<h5>قطع حقيقية مكافئة في السوق</h5><ul class="pi-specs pi-market">${D.market.map(x => `<li dir="auto">${esc(x)}</li>`).join('')}</ul><p class="prop-note">أمثلة للمقارنة. راجع كتالوج الشركة المصنّعة قبل الشراء.</p>` : ''}
         ${D.tip ? `<p class="pi-tip">💡 ${esc(D.tip)}</p>` : ''}`;
     },
   };

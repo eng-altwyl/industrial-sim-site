@@ -46,7 +46,7 @@
     if (!e.isIntersecting || host.dataset.loading) return;
     host.dataset.loading = 1;
     if (window.Electric) return build();
-    const s = document.createElement('script'); s.src = 'js/electric.js?v=' + (document.querySelector('script[src*="common.js"]')?.src.split('v=')[1] || ''); s.onload = build; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'js/electric.js?v=2793' + (document.querySelector('script[src*="common.js"]')?.src.split('v=')[1] || ''); s.onload = build; document.body.appendChild(s);
   }), { rootMargin: '300px 0px' });
   io.observe(host);
 })();

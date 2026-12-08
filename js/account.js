@@ -39,6 +39,9 @@
       <div class="bk-stats"><div><b>${Object.keys(prog.l || {}).length}</b><small>دروس مكتملة</small></div><div><b>${Object.keys(prog.f || {}).length}</b><small>أعطال محلولة</small></div><div><b>${labN}</b><small>تمارين المختبر</small></div></div>
       ${Progress.card()}
       <div class="bk-courses">${C.map(c => { const d = c.lessons.filter(l => prog.l[l.id]).length; return `<a href="courses.html#${esc(c.id)}"><span>${esc(c.icon)} ${esc(c.title)}</span><span class="rc-bar"><i style="width:${(100 * d) / c.lessons.length}%;background:${esc(c.color)}"></i></span><small>${d}/${c.lessons.length}</small></a>`; }).join('')}</div>
+      ${(() => { const all = C.flatMap(c => c.lessons), left = all.filter(l => !prog.l[l.id]).length, done = C.filter(c => c.lessons.every(l => prog.l[l.id]));
+        return `<div class="bk-certs"><h4>🎓 شهاداتي</h4>${done.length ? `<div class="bk-cert-list">${done.map(c => `<button class="btn sm" type="button" data-cert="${esc(c.id)}">${esc(c.icon)} شهادة ${esc(c.title)}</button>`).join('')}${left ? '' : '<button class="btn sm pri" type="button" data-cert="*">🏆 شهادة إتمام المسار كاملاً</button>'}</div>` : ''}
+          <small>${left ? `تحصل على شهادة إتمام لكل دورة تكملها، وشهادة المسار كاملاً بعد إكمال كل الدروس (باقي ${left} درساً).` : 'أحسنت! أكملت المسار كاملاً.'}</small></div>`; })()}
       <form class="bk-form" novalidate>
         <label>الاسم الكامل<input name="name" value="${esc(p.full_name)}" maxlength="80"></label>
         <div class="bk-row"><label>الجوال<input name="phone" type="tel" value="${esc(p.phone || '')}" maxlength="30" dir="ltr"></label>
@@ -50,6 +53,10 @@
         <label>كلمة المرور الجديدة<input name="pw" type="password" autocomplete="new-password" minlength="8" required dir="ltr"></label>
         <label>تأكيد كلمة المرور<input name="pw2" type="password" autocomplete="new-password" minlength="8" required dir="ltr"></label>
         <button class="btn pri" type="submit">حفظ كلمة المرور</button><p class="bk-msg" hidden></p></form></details></section>`;
+    app.querySelectorAll('[data-cert]').forEach(b => b.onclick = () => {
+      const c = C.find(x => x.id === b.dataset.cert), n = c ? c.lessons.length : C.reduce((a, x) => a + x.lessons.length, 0);
+      certificate(p.full_name || p.email, c ? `دورة «${c.title}»` : 'المسار الكامل لمختبر التحكم الصناعي', n);
+    });
     // The messages sent from this account and the answers to them (admin-v5.sql; silent on an older database).
     sb.from('messages').select('id,subject,body,reply,replied_at,reply_seen,created_at').eq('user_id', p.id).order('created_at', { ascending: false }).limit(30).then(({ data }) => {
       const box = app.querySelector('.bk-card'); if (!data || !data.length || !box || box.querySelector('.bk-mine')) return;
@@ -103,4 +110,21 @@
   addEventListener('progress-synced', () => app.querySelector('.bk-who') && render());
   if (/type=recovery/.test(location.hash)) return; // the recovery event above opens the new-password form
   render();
+  // Completion certificate: a printable page (save as PDF from the print window). Shown only for courses finished on this account.
+  function certificate(name, what, n) {
+    const w = open('', '_blank'); if (!w) return alert('اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى.');
+    const day = new Date().toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { year: 'numeric', month: 'long', day: 'numeric' });
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة إتمام — ${esc(name)}</title>
+      <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+      <style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Cairo,sans-serif;color:#301A4B;background:#eee}
+      .c{width:297mm;height:210mm;margin:auto;background:#fff;padding:14mm;position:relative}.b{height:100%;border:3px solid #4c1d95;outline:1px solid #b45309;outline-offset:-9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10mm 22mm}
+      img{height:22mm}h1{font-size:40px;margin:6mm 0 2mm;font-weight:900;color:#4c1d95}p{font-size:18px;margin:2mm 0;line-height:1.9}.n{font-size:34px;font-weight:900;margin:3mm 0;border-bottom:2px solid #b45309;padding:0 12mm 1mm}
+      .f{display:flex;justify-content:space-between;width:100%;margin-top:12mm;font-size:15px}.f div{min-width:60mm;border-top:1px solid #6E6680;padding-top:2mm}
+      @media print{body{background:#fff}.c{margin:0}button{display:none}}button{position:fixed;top:12px;left:12px;font:inherit;padding:8px 16px}</style></head>
+      <body><button onclick="print()">🖨 طباعة / حفظ PDF</button><div class="c"><div class="b"><img src="${location.origin + location.pathname.replace(/[^/]*$/, '')}img/logo.webp" alt="POWER LOGIC">
+      <h1>شهادة إتمام</h1><p>تشهد شركة POWER LOGIC بأن المتدرب/ة</p><div class="n">${esc(name)}</div>
+      <p>قد أتمّ/ت بنجاح ${esc(what)} على منصة مختبر التحكم الصناعي،<br>بعدد ${n} درساً تطبيقياً بالشرح والمحاكاة.</p>
+      <div class="f"><div>التاريخ: ${day}</div><div>م. عبدالرحمن الطويل<br><small>مؤسس POWER LOGIC</small></div></div></div></div></body></html>`);
+    w.document.close();
+  }
 })();

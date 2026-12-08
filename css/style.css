@@ -1764,3 +1764,37 @@ details.vfd-brand{margin:8px 0;padding:10px 14px;border:1px solid #cbd5e1;border
 .seat-x{position:absolute;top:10px;inset-inline-end:12px;border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--mut)}
 .seat-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .seat-strip{position:fixed;z-index:85;inset-inline:12px;bottom:12px;border:0;border-radius:14px;padding:12px 14px;background:#4c1d95;color:#fff;font:inherit;font-weight:700;box-shadow:0 12px 30px -10px rgba(15,23,42,.6);cursor:pointer}
+.bk-certs{margin:0 0 14px;padding:12px;border:1px dashed var(--line-d);border-radius:12px}.bk-certs h4{margin:0 0 8px}.bk-cert-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.bk-certs small{color:var(--mut)}
+/* Realistic parts (js/electric.js): dark breaker toggle with a red/green contact window, steel knobs, tinted pilot lenses, zinc screws. */
+.wb-lever,.wb-lever.on{fill:#3a3d43;stroke:#111;stroke-width:.8}
+.wb-ci{fill:#16a34a}.wb-ci.on{fill:#dc2626}
+.wb-knob{stroke:#71757d;stroke-width:1}
+.wb-lamp{fill:color-mix(in srgb,var(--lc) 32%,#2a2d33)}
+.wb-reset{fill:#2563eb;stroke:#1e3a8a}
+.wb-term circle{fill:#d9dce1;stroke:#4b5059;stroke-width:1.6}
+.wb-term:hover circle{fill:#fff}.wb-term .scr{stroke:#3f4349}
+/* Schematic view of the electrical parts (wireboard button ⎍): IEC symbols on the same terminals, contacts close live. */
+.pv-sym{display:none}.wb-symview .pv-sym{display:inline}.wb-symview .pv-real{display:none}
+.pv-sym path,.pv-sym rect,.pv-sym circle{fill:none;stroke:#111827;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pv-sym .sym-bg{fill:#fff;stroke:#cbd5e1;stroke-width:1;stroke-dasharray:4 3}
+.pv-sym .sym-mech{stroke-dasharray:4 3;stroke-width:1.2}
+.pv-sym .sym-fill{fill:#111827}
+.pv-sym .sym-hit{fill:transparent;stroke:none;cursor:pointer}
+.pv-sym .sym-t{font-size:11px;font-weight:700;text-anchor:middle;fill:#111827;pointer-events:none;direction:ltr}.pv-sym .sym-t.big{font-size:22px}
+.sym-c .sc-shut,.sym-c.on .sc-open{display:none}.sym-c.on .sc-shut{display:inline;stroke:#16a34a;stroke-width:2.4}
+.pv-sym .sym-coil.on,.pv-sym .sym-mot.on{fill:#bbf7d0}.pv-sym .sym-load.on{fill:#fde68a}
+.wb-zoom .wb-symbtn.on{background:#1e3a8a;color:#fff}
+/* Classic panel: operate and load the motor right under the board (classic.html) */
+.cl-live{display:grid;gap:10px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.cl-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cl-ops .btn{justify-content:center;text-align:center;white-space:normal;line-height:1.35;min-height:44px}
+.cl-q b{display:block;font-size:.78rem;color:var(--mut)}.cl-q.on{background:#dcfce7;border-color:#16a34a}.cl-q.on b{color:#15803d}.cl-q.trip{background:#fef3c7;border-color:#d97706}.cl-q.trip b{color:#b45309}
+.cl-start{background:#16a34a;color:#fff;border-color:#15803d}.cl-stop{background:#dc2626;color:#fff;border-color:#b91c1c}
+.cl-sl{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.cl-sl label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}.cl-sl input{flex:1;min-width:0}
+.cl-meters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-size:.9rem}
+.cl-meters #motI.over{color:#dc2626}.cl-heat{display:flex;align-items:center;gap:8px}.cl-heat .bar{width:120px;margin:0}.cl-heat .bar.hot i{background:#dc2626}
+.cl-how summary{cursor:pointer;font-weight:700}.cl-how .log{max-height:170px;overflow:auto;margin-top:6px}
+@media (max-width:760px){.cl-ops{grid-template-columns:1fr 1fr}.cl-sl{grid-template-columns:1fr}.cl-heat .bar{flex:1;width:auto}.cl-heat{flex:1 1 100%}}
+.cl-how .log div{background:var(--card)}
+.cl-heat .bar{display:block;height:8px}
+.cl-heat .bar{background:var(--line-d)}
