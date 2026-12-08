@@ -505,6 +505,23 @@
     return `<svg viewBox="0 0 ${W} ${H}" class="ad-chart" direction="ltr">${ticks}${bars}<path d="${line}" class="c-line"/>${dots}${labels}</svg>
       <div class="ad-legend"><span><i class="lg-bar"></i>زوار</span><span><i class="lg-line"></i>صفحات مفتوحة</span></div>`;
   }
+  // Referring hosts in plain names (same groups as private.source_name in admin-v8.sql), counts merged per name.
+  const srcName = h => { const v = String(h || '').toLowerCase().trim();
+    return !v || v === 'direct' || /powerlogic|vercel\.app|github\.io/.test(v) ? 'مباشر' : /facebook|fb\.|^fb$/.test(v) ? 'فيسبوك' : /linkedin|lnkd/.test(v) ? 'لينكدإن'
+      : /instagram|^ig$/.test(v) ? 'إنستجرام' : /tiktok/.test(v) ? 'تيك توك' : /t\.co|twitter|x\.com|^x$/.test(v) ? 'إكس' : /whatsapp|wa\.me/.test(v) ? 'واتساب'
+      : /t\.me|telegram/.test(v) ? 'تيليجرام' : /youtube|youtu\.be/.test(v) ? 'يوتيوب' : /google/.test(v) ? 'جوجل' : /bing|duckduckgo|yahoo/.test(v) ? 'محركات بحث أخرى'
+      : /invite|mail/.test(v) ? 'دعوة بالبريد' : v; };
+  const mergeSrc = list => Object.entries((list || []).reduce((a, c) => { const k = srcName(c.name); a[k] = (a[k] || 0) + c.n; return a; }, {})).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n);
+  // The visitors who signed up: their names and where each came from (people who only browse stay anonymous).
+  async function signupSources() {
+    const box = pane.querySelector('#signups'); if (!box) return;
+    const { data, error } = await sb.from('profiles').select('id,full_name,email,source,country,created_at').order('created_at', { ascending: false }).limit(30);
+    if (error) { box.innerHTML = `<p class="bk-msg bad">${esc(err(error))}</p>`; return; }
+    const by = {}; (data || []).forEach(u => { const k = u.source || 'غير معروف'; by[k] = (by[k] || 0) + 1; });
+    box.innerHTML = `<h3>👤 آخر المسجلين ومن أين جاؤوا</h3>
+      ${Object.keys(by).length ? `<p class="muted">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)}: <b>${n}</b>`).join(' · ')}</p>` : ''}
+      ${(data || []).length ? `<div style="overflow-x:auto"><table class="ad-table"><thead><tr><th>الاسم</th><th>جاء من</th><th>الدولة</th><th>التسجيل</th></tr></thead><tbody>${data.map(u => `<tr data-user="${esc(u.id)}"><td>${esc(u.full_name || u.email)}</td><td><b>${esc(u.source || 'غير معروف')}</b></td><td>${esc(u.country || '—')}</td><td>${date(u.created_at)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">لا تسجيلات بعد.</p>'}`;
+  }
   async function visits() {
     const { data: v, error } = await sb.rpc('admin_visits');
     if (error) { pane.innerHTML = /admin_visits|function/.test(error.message || '') ? v7Note() : `<p class="bk-msg bad">${esc(err(error))}</p>`; return; }
@@ -517,11 +534,13 @@
         ${card('🌐', 'كل الزوار', v.total, `${v.views_total} صفحة مفتوحة`)}</div>
       <div class="card"><h3>الزوار يومياً (آخر 30 يوماً)</h3>${vChart(v.days || [])}</div>
       <div class="ad-grid3">
-        <div class="card"><h3>🔗 من أين جاؤوا</h3>${bars(v.sources, 'لا زيارات بعد.')}</div>
+        <div class="card"><h3>🔗 من أين جاؤوا (كل الزوار)</h3>${bars(mergeSrc(v.sources), 'لا زيارات بعد.')}</div>
         <div class="card"><h3>📄 أول صفحة فتحوها</h3>${bars(v.pages, 'لا زيارات بعد.')}</div>
         <div class="card"><h3>📱 الأجهزة</h3>${bars(v.devices, 'لا زيارات بعد.')}</div></div>
+      ${can(me, 'users_view') ? '<div class="card" id="signups"><p class="muted">جارٍ التحميل…</p></div>' : ''}
       ${can(me, 'users_manage') ? '<div id="invites"></div>' : ''}
-      <p class="muted ad-fine">الزائر = متصفح واحد، يُعدّ مرة في اليوم مهما فتح من صفحات. لا نحفظ عنوان IP ولا بيانات شخصية. زيارات لوحة التحكم لا تُحسب.</p>`;
+      <p class="muted ad-fine">الزائر = متصفح واحد، يُعدّ مرة في اليوم مهما فتح من صفحات. لا نحفظ عنوان IP ولا بيانات شخصية: الزائر الذي لم يسجّل يبقى مجهول الاسم، ويظهر اسمه ومصدره هنا بعد التسجيل. زيارات لوحة التحكم لا تُحسب.</p>`;
+    if (can(me, 'users_view')) signupSources();
     if (can(me, 'users_manage')) invites();
   }
   async function invites() {
