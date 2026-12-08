@@ -1,6 +1,8 @@
 /* Account page: sign in, sign up, forgotten password, and the signed-in profile (edit, sign out). */
 (async function () {
   const app = document.getElementById('app'), B = window.Backend;
+  // Certificates are on hold until their final format is agreed; set to true to show "شهاداتي" again.
+  const CERTS = false;
   if (!B.ok) return B.notReady(app);
   const { sb, esc, msg } = B;
   const here = location.origin + location.pathname;
@@ -39,7 +41,7 @@
       <div class="bk-stats"><div><b>${Object.keys(prog.l || {}).length}</b><small>دروس مكتملة</small></div><div><b>${Object.keys(prog.f || {}).length}</b><small>أعطال محلولة</small></div><div><b>${labN}</b><small>تمارين المختبر</small></div></div>
       ${Progress.card()}
       <div class="bk-courses">${C.map(c => { const d = c.lessons.filter(l => prog.l[l.id]).length; return `<a href="courses.html#${esc(c.id)}"><span>${esc(c.icon)} ${esc(c.title)}</span><span class="rc-bar"><i style="width:${(100 * d) / c.lessons.length}%;background:${esc(c.color)}"></i></span><small>${d}/${c.lessons.length}</small></a>`; }).join('')}</div>
-      ${(() => { const all = C.flatMap(c => c.lessons), left = all.filter(l => !prog.l[l.id]).length, done = C.filter(c => c.lessons.every(l => prog.l[l.id]));
+      ${!CERTS ? '' : (() => { const all = C.flatMap(c => c.lessons), left = all.filter(l => !prog.l[l.id]).length, done = C.filter(c => c.lessons.every(l => prog.l[l.id]));
         return `<div class="bk-certs"><h4>🎓 شهاداتي</h4>${done.length ? `<div class="bk-cert-list">${done.map(c => `<button class="btn sm" type="button" data-cert="${esc(c.id)}">${esc(c.icon)} شهادة ${esc(c.title)}</button>`).join('')}${left ? '' : '<button class="btn sm pri" type="button" data-cert="*">🏆 شهادة إتمام المسار كاملاً</button>'}</div>` : ''}
           <small>${left ? `تحصل على شهادة إتمام لكل دورة تكملها، وشهادة المسار كاملاً بعد إكمال كل الدروس (باقي ${left} درساً).` : 'أحسنت! أكملت المسار كاملاً.'}</small></div>`; })()}
       <form class="bk-form" novalidate>

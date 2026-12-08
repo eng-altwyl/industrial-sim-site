@@ -134,14 +134,14 @@
 
   function start() {
     const el = document.createElement('div'); el.className = 'ch';
-    el.innerHTML = `<div class="ch-bub" hidden></div><section class="ch-box" hidden aria-label="المساعد الذكي"><header><b>🤖 المساعد الذكي</b><button type="button" data-ch="x" aria-label="إغلاق">✕</button></header><div class="ch-body" aria-live="polite"></div>
+    el.innerHTML = `<div class="ch-bub" hidden></div><section class="ch-box" hidden aria-label="المساعد الذكي"><header><b>🤖 المساعد الذكي</b><span><button type="button" class="ch-big" data-ch="big" aria-label="كبّر نافذة المساعد" title="كبّر النافذة">⌃</button> <button type="button" data-ch="x" aria-label="إغلاق">✕</button></span></header><div class="ch-body" aria-live="polite"></div>
       <div class="ch-q"><button type="button" class="btn sm" data-ch="check">🔎 افحص عملي</button><button type="button" class="btn sm" data-ch="next">➡ ما الخطوة التالية؟</button><button type="button" class="btn sm" data-ch="quiz">🧠 اختبرني</button><button type="button" class="btn sm" data-ch="me">📊 تقدّمي</button></div>
       <form><input name="q" maxlength="200" autocomplete="off" placeholder="اسأل: لماذا يطنّ المحرك؟" aria-label="سؤالك"><button class="btn pri" type="submit">اسأل</button></form></section>
       <button type="button" class="ch-btn" data-ch="open" aria-label="المساعد الذكي" title="المساعد الذكي">🤖<i hidden></i></button>`;
     document.body.appendChild(el);
     const box = el.querySelector('.ch-box'), body = el.querySelector('.ch-body'), bub = el.querySelector('.ch-bub'), dot = el.querySelector('.ch-btn i');
     const level = {}, first = {}, told = new Set(), was = new Map(); let quiz = null, idle = Date.now(), nudged = false;
-    const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; }; // mode 'watch': a new mistake replaces this text by itself
+    const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; if (mode !== 'guide') box.classList.remove('ch-compact'); }; // mode 'watch': a new mistake replaces this text by itself
     const watched = () => [window, ...frames()].some(w => (w.COACH || []).length) || !!document.querySelector('#quiz');
     const bubble = (t, b) => { if (!box.hidden) return; bub.innerHTML = `<p>${esc(t)}</p>${b ? `<button type="button" class="btn sm pri" data-ch="check">${esc(b)}</button>` : ''}<button type="button" class="linkish" data-ch="hush">إخفاء</button>`; bub.hidden = false; clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), 12000); };
     // A page introduces itself (html it builds from its own data): the panel opens, explains, and closes by itself
@@ -175,9 +175,24 @@
       const sig = 's:' + st.kind + '|' + st.text; if (sig === gSig && !box.hidden) return;
       gSig = sig; box.hidden = false; bub.hidden = true;
       const ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', cut: '✂', fault: '🔥', warn: '⚠', done: '🎉' }[st.kind] || '•', k = gMax - todo.length + 1;
-      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>`
+      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}`
         : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
+      if (phone()) { box.classList.add('ch-compact'); if (todo.length) [400, 1500].forEach(ms => setTimeout(showTarget, ms)); } // the board marks the place a moment later
     }
+    // Phone: the guide shrinks to a short strip at the bottom, says exactly where to tap, and scrolls the glowing place
+    // on the board into view (the full panel would cover it). ⌃ in the header brings the full panel back.
+    const phone = () => matchMedia('(max-width:760px)').matches;
+    const tapHint = st => ({
+      wire: 'اضغط بإصبعك على الطرف الأول الذي يومض، ثم على الطرف الثاني الذي يومض، فيُرسم السلك بينهما. إذا كانت الأطراف صغيرة كبّر اللوحة بزر ＋ في زاويتها أو بإصبعين.',
+      do: 'اضغط على القطعة التي تومض في اللوحة' + (document.querySelector('.cl-ops') ? '، أو استخدم الأزرار تحت اللوحة مباشرة' : '') + '.',
+      add: 'افتح قائمة القطع، اضغط القطعة المطلوبة، ثم اضغط مكاناً فارغاً في اللوحة لوضعها.',
+      cut: 'اضغط على السلك الذي يومض في اللوحة لحذفه.',
+    }[st.kind] || 'نفّذ الخطوة على الجزء الذي يومض في اللوحة.');
+    const showTarget = () => {
+      for (const d of [document, ...frames().map(w => { try { return w.document; } catch { return null; } }).filter(Boolean)]) {
+        const t = d.querySelector('.wb-term.glow, .wb-part.as-part, .wb-wire.wb-flash'); if (t) { const w = d.defaultView, r = t.getBoundingClientRect(); w.scrollTo({ top: w.scrollY + r.top - w.innerHeight * 0.3, behavior: 'auto' }); return; } // vertical only: never push the page sideways
+      }
+    };
     setTimeout(guide, 1500);
     // One problem at a time; each press reveals one step more, so the student can stop and think.
     function check() {
@@ -206,6 +221,7 @@
       const m = e.target.closest('[data-ask]'); if (m) { const f = el.querySelector('form'); f.q.value = m.textContent; return f.requestSubmit(); }
       const b = e.target.closest('[data-ch]'); if (!b) return; const c = b.dataset.ch;
       if (c === 'hush') return (bub.hidden = true);
+      if (c === 'big') return box.classList.remove('ch-compact');
       if (c === 'x') { if (body.dataset.mode === 'guide') { hushed = true; sessionStorage.setItem(hushKey, '1'); } return (box.hidden = true); }
       if (c === 'open' && !box.hidden) return (box.hidden = true);
       box.hidden = false; bub.hidden = true; dot.hidden = true;

@@ -172,7 +172,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
     });
   }
   // The assistant (js/coach.js) is on every page except the admin panel; a page inside a lesson is watched by the lesson's own.
-  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2787'; document.body.appendChild(s); });
+  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2801'; document.body.appendChild(s); });
   if (/^(index|courses)\.html$/.test(here)) {
     const base = (document.currentScript && document.currentScript.src || 'js/common.js').replace(/common\.js.*$/, '');
     addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = base + 'welcome.js?v=2716'; document.body.appendChild(s); });

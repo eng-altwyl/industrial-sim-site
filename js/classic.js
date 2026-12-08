@@ -118,11 +118,13 @@
     tc.acc += dt;
     if (tc.acc >= 0.2) {
       tc.acc = 0; tc.hist.push([tc.T, tc.sv, tc.out]); if (tc.hist.length > 300) tc.hist.shift();
-      const W = cv.width, H = cv.height, y = t => H - 20 - (t / 300) * (H - 30);
+      const W = cv.width, H = cv.height, y = t => H - 20 - (t / 300) * (H - 44);
       g.clearRect(0, 0, W, H);
-      g.fillStyle = '#97a3c4'; g.font = '12px sans-serif'; g.direction = 'ltr'; g.textAlign = 'left'; // the page is RTL: without this the axis labels fall off the left edge
-      [0, 100, 200, 300].forEach(t => { g.fillText(t + '°', 4, y(t) + 4); g.fillStyle = '#26315a'; g.fillRect(34, y(t), W, 1); g.fillStyle = '#97a3c4'; });
-      const x = i => 34 + i * (W - 40) / 300;
+      g.fillStyle = '#97a3c4'; g.font = Math.round(12 * Math.max(1, cv.width / (cv.clientWidth || cv.width))) + 'px sans-serif'; // same on-screen size in a narrow column
+      g.direction = 'ltr'; g.textAlign = 'left'; // the page is RTL: without this the axis labels fall off the left edge
+      const L0 = 8 + g.measureText('300°').width; // room for the widest axis label
+      [0, 100, 200, 300].forEach(t => { g.fillText(t + '°', 4, y(t) + 4); g.fillStyle = '#26315a'; g.fillRect(L0, y(t), W, 1); g.fillStyle = '#97a3c4'; });
+      const x = i => L0 + i * (W - L0 - 6) / 300;
       tc.hist.forEach(([, , o], i) => { if (o) { g.fillStyle = '#ffb70333'; g.fillRect(x(i), H - 18, 3, 8); } });
       const line = (k, c, dash) => { g.strokeStyle = c; g.setLineDash(dash); g.lineWidth = 2; g.beginPath(); tc.hist.forEach((h, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(h[k]))); g.stroke(); };
       line(1, '#22c55e', [6, 4]); line(0, '#ef4444', []); g.setLineDash([]);

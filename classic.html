@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>اللوحة الكلاسيكية — مختبر التحكم الصناعي</title>
 <link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
-<link rel="stylesheet" href="css/style.css?v=2796">
+<link rel="stylesheet" href="css/style.css?v=2803">
 </head>
 <body>
-<script src="js/common.js?v=2794"></script>
+<script src="js/common.js?v=2801"></script>
 <script src="js/sfx.js?v=2710"></script>
 <main class="wrap">
   <div class="page-title">
@@ -49,6 +49,27 @@
       <p class="muted" style="font-size:.82rem;margin:.5em 0 0">اضغط طرفين لتوصيل سلك · اضغط سلكاً لحذفه · اضغط ذراع القاطع لرفعه · اضغط الزر الأخضر S2 للتشغيل والأحمر S1 للإيقاف · الخط الأحمر المتحرك = تيار يسري</p>
     </div>
     <div class="grid">
+      <!-- temperature control beside the board, so the trainee sees both together -->
+      <div class="card tc-card">
+        <h3>التحكم بالحرارة</h3>
+        <p class="muted">منظم حرارة ON/OFF مع فرق تشغيل (Hysteresis) يتحكم بسخان فرن. لاحظ التجاوز الحراري بسبب تأخر الحرارة.</p>
+        <div class="tc">
+          <div class="tc-dev">
+            <div class="pv" id="pv">25</div>
+            <div class="sv">SV <span id="sv">120</span></div>
+            <div class="row" style="justify-content:space-between;margin-top:6px">
+              <span class="row" style="gap:4px;color:#aaa;font-size:.8rem"><span class="led amber" id="tcOut"></span>OUT</span>
+              <span><button class="btn sm" data-tc="-1">▼</button> <button class="btn sm" data-tc="1">▲</button></span>
+            </div>
+          </div>
+          <div class="grid" style="gap:8px">
+            <label>فرق التشغيل Hys <input type="number" id="hys" value="3" min="0.5" max="30" step="0.5"> °C</label>
+            <label>قدرة السخان <input type="range" id="pw" min="5" max="30" value="15"></label>
+            <button class="btn sm on" id="tcPower">تشغيل المنظم</button>
+          </div>
+          <canvas id="tcChart" width="640" height="220" style="flex:1;min-width:min(280px,100%);max-width:100%"></canvas>
+        </div>
+      </div>
       <div class="card assist" id="assist"></div>
       <div class="card"><h3>الحالة</h3><div id="msg" class="msg">ابدأ بتوصيل الأسلاك حسب المخطط، أو اضغط "توصيل تلقائي" لرؤية الحل. اختر لون السلك قبل التوصيل.</div>
         <div class="io-list" id="status" style="margin-top:10px"></div></div>
@@ -57,28 +78,8 @@
     </div>
   </div>
 
-  <section class="card">
-    <h2>التحكم بالحرارة</h2>
-    <p class="muted">منظم حرارة ON/OFF مع فرق تشغيل (Hysteresis) يتحكم بسخان فرن. لاحظ التجاوز الحراري بسبب تأخر الحرارة.</p>
-    <div class="tc">
-      <div class="tc-dev">
-        <div class="pv" id="pv">25</div>
-        <div class="sv">SV <span id="sv">120</span></div>
-        <div class="row" style="justify-content:space-between;margin-top:6px">
-          <span class="row" style="gap:4px;color:#aaa;font-size:.8rem"><span class="led amber" id="tcOut"></span>OUT</span>
-          <span><button class="btn sm" data-tc="-1">▼</button> <button class="btn sm" data-tc="1">▲</button></span>
-        </div>
-      </div>
-      <div class="grid" style="gap:8px">
-        <label>فرق التشغيل Hys <input type="number" id="hys" value="3" min="0.5" max="30" step="0.5"> °C</label>
-        <label>قدرة السخان <input type="range" id="pw" min="5" max="30" value="15"></label>
-        <button class="btn sm on" id="tcPower">تشغيل المنظم</button>
-      </div>
-      <canvas id="tcChart" width="640" height="220" style="flex:1;min-width:min(280px,100%);max-width:100%"></canvas>
-    </div>
-  </section>
 </main>
-<script src="js/wireboard.js?v=2793"></script>
+<script src="js/wireboard.js?v=2802"></script>
 <script src="js/parts-know.js?v=2757"></script>
 <script src="js/parts-info.js?v=2791"></script>
 <script src="js/electric.js?v=2793"></script>
@@ -89,6 +90,6 @@
 <script src="js/sheet-io.js?v=2677"></script>
 <script src="js/panel-check.js?v=2664"></script>
 <script src="js/assist.js?v=2787"></script>
-<script src="js/classic.js?v=2794"></script>
+<script src="js/classic.js?v=2806"></script>
 </body>
 </html>

@@ -1798,3 +1798,22 @@ details.vfd-brand{margin:8px 0;padding:10px 14px;border:1px solid #cbd5e1;border
 .cl-how .log div{background:var(--card)}
 .cl-heat .bar{display:block;height:8px}
 .cl-heat .bar{background:var(--line-d)}
+.tc-card .tc{gap:12px}.tc-card .tc-dev{flex:1 1 180px;min-width:0}.tc-card .tc>.grid{flex:1 1 180px}.tc-card #tcChart{flex:1 1 100%!important;width:100%;height:auto}
+/* Assistant on a phone, guiding: a short strip that leaves the board visible, with the tap instruction */
+.ch-big{display:none}.ch-compact .ch-big{display:inline-block}
+.ch-compact{max-height:38dvh}.ch-compact .ch-q,.ch-compact form{display:none}.ch-compact .ch-body{padding:10px 14px;font-size:.88rem}.ch-compact header{padding:8px 12px}
+.ch-tap{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;color:#1e3a8a;font-weight:600}
+/* Phones: the board comes first. One-line, side-scrolling toolbars instead of three wrapped rows, a two-line intro. */
+@media (max-width:760px){
+  .page-title{gap:8px;margin-bottom:10px}
+  .page-title p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.88rem}
+  .page-title>.row{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-bottom:2px}
+  .page-title>.row::-webkit-scrollbar,#tools.tabs::-webkit-scrollbar{display:none}
+  .page-title>.row>*,.page-title .sio{flex:none}.page-title .sio{display:flex;gap:6px}
+  #tools.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  #tools.tabs button{flex:none;white-space:nowrap}
+  #colors .wc{width:28px;height:28px}
+}
+/* One colour system from the logo: blue (main) + orange (accent). Text is a dark navy instead of the old purple;
+   green and red are kept only for status (running / fault). */
+:root{--txt:#14213D;--mut:#5C6680;--pur2:#045BCC;--pur-l:#EAF2FD;--acc:#F79C0C;--acc2:#D97F06;--yel-l:#FFF4E2}

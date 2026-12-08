@@ -161,7 +161,17 @@
     B.paint = fn => wireEls.forEach((el, i) => { const c = fn(B.wires[i]) || ''; if (el.dataset.live !== c) { el.dataset.live = c; el.setAttribute('class', 'wb-wire' + (c ? ' live-' + c : '')); } });
     // Assistant (js/assist.js): terminals that glow, a dashed route between them, and the part to operate.
     let glow = [], guideOn = false, glowPart = '';
-    B.guide = (ids, route, part) => { glow = ids; guideOn = !!route; glowPart = part || ''; renderTerms(); B.parts.forEach(p => p._g && p._g.classList.toggle('as-part', p.id === glowPart)); };
+    let focusKey = '';
+    B.guide = (ids, route, part) => {
+      glow = ids; guideOn = !!route; glowPart = part || ''; renderTerms(); B.parts.forEach(p => p._g && p._g.classList.toggle('as-part', p.id === glowPart));
+      // Phone: a new step zooms the board onto the place to tap, so the terminals are big enough for a finger (⤢ shows it all again).
+      const key = (ids || []).join() + '|' + glowPart;
+      if (key !== focusKey && window.matchMedia && matchMedia('(max-width:760px)').matches) {
+        focusKey = key; const p = glowPart && byId(glowPart);
+        const pts = (ids && ids.length ? ids : p ? T(p).terms(p).map(([n]) => p.id + '.' + n) : []).map(B.term).filter(Boolean);
+        if (pts.length && B.focusOn) B.focusOn(pts);
+      }
+    };
     function renderTerms() {
       gTerms.innerHTML = B.parts.map(p => {
         const [, h] = T(p).size(p);
@@ -284,6 +294,15 @@
       vb = [cx - ((cx - vb[0]) * w) / vb[2], cy - ((cy - vb[1]) * h) / vb[3], w, h]; keepInside(); setVB();
     };
     B.fit = () => { vb = vb0.slice(); setVB(); };
+    // Show these board points large: the smallest view that holds them with a margin, never closer than 2.6x.
+    B.focusOn = pts => {
+      const xs = pts.map(q => q.x), ys = pts.map(q => q.y), A = vb0[3] / vb0[2];
+      let w = Math.max(Math.max(...xs) - Math.min(...xs) + 140, vb0[2] / 2.6), h = w * A;
+      if (Math.max(...ys) - Math.min(...ys) + 140 > h) { h = Math.max(...ys) - Math.min(...ys) + 140; w = h / A; }
+      w = Math.min(w, vb0[2]); h = w * A;
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      vb = [cx - w / 2, cy - h / 2, w, h]; keepInside(); setVB();
+    };
     svg.addEventListener('pointerdown', e => {
       const c = e.target.closest('[data-ctl]');
       if (c) {
