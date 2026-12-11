@@ -178,7 +178,7 @@
         return T(p).terms(p).map(([n, dx, dy]) => {
           const id = p.id + '.' + n, x = p.x + dx, y = p.y + dy, up = dy < h / 2;
           const lab = String(T(p).label ? T(p).label(p, n) : n);
-          return `<g class="wb-term ${glow.includes(id) ? 'glow' : ''} ${B.selTerm === id ? 'sel' : ''} ${B.probes.includes(id) ? 'probe-' + (B.probes.indexOf(id) + 1) : ''}" data-t="${id}"><circle cx="${x}" cy="${y}" r="6.5"/><path class="scr" d="M${x - 3.5} ${y}h7M${x} ${y - 3.5}v7"/><text x="${x}" y="${y + (up ? 18 : -10)}" ${lab.length > 2 ? 'class="tl"' : ''}>${lab}</text></g>`;
+          return `<g class="wb-term ${glow.includes(id) ? 'glow' : ''} ${B.selTerm === id ? 'sel' : ''} ${B.probes.includes(id) ? 'probe-' + (B.probes.indexOf(id) + 1) : ''}" data-t="${id}"><circle class="wb-hit" cx="${x}" cy="${y}" r="10.5"/><circle cx="${x}" cy="${y}" r="6.5"/><path class="scr" d="M${x - 3.5} ${y}h7M${x} ${y - 3.5}v7"/><text x="${x}" y="${y + (up ? 18 : -10)}" ${lab.length > 2 ? 'class="tl"' : ''}>${lab}</text></g>`;
         }).join('');
       }).join('') + (guideOn && glow.length === 2 ? `<path class="wb-guide" d="${path(glow[0], glow[1], B.wires.length)}"/>` : '');
     }
@@ -428,7 +428,8 @@
       addEventListener('pointerup', () => { clearTimeout(holdT); holdT = null; }, true);
       svg.addEventListener('pointerover', e => {
         if (e.pointerType !== 'mouse' || shown || ptrs.size || opt.onSelect) return; // a page with a properties panel explains the part there
-        const g = e.target.closest('.wb-part'); if (!g) return;
+        // over a terminal, or with a measuring tool in hand, the card would cover the next click: no hover card
+        const g = e.target.closest('.wb-part'); if (!g || e.target.closest('.wb-term') || (B.tool && B.tool !== 'wire')) { clearTimeout(hoverT); return; }
         clearTimeout(hoverT); const p = byId(g.dataset.id);
         hoverT = setTimeout(() => show(p, e.clientX, e.clientY), 700);
       });

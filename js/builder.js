@@ -36,6 +36,8 @@
     },
     onWireSize: w => log(`تم تغيير الكابل ${w.a} ↔ ${w.b} إلى ${w.s}mm².`, 'ok'),
   });
+  // operating buttons under the board, one per breaker / button / switch on it (js/panel-ops.js)
+  if (window.PanelOps) PanelOps(board, $('.board-scroll'), (p, d) => { if (!speed && d) tick(0.1); });
   const meter = Instruments(board, () => solved, (d, info) => { $('#lcd').textContent = d; $('#meterInfo').textContent = info; });
 
   // palette by category
@@ -153,7 +155,15 @@
       <form id="fForm">${f.choices.map((c, i) => `<label class="choice"><input type="radio" name="ans" value="${i}"> ${c}</label>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn sm pri">تحقق</button><button type="button" class="btn sm" id="fHint">تلميح</button></div></form>
       <div class="msg" id="fRes" hidden></div>`;
-    $('#fHint').onclick = () => { const r = $('#fRes'); r.hidden = false; r.className = 'msg'; r.textContent = '💡 ' + f.hint; };
+    $('#fHint').onclick = () => {
+      const r = $('#fRes'); r.hidden = false; r.className = 'msg'; r.textContent = '💡 ' + f.hint + ' (الأماكن المذكورة تومض الآن في اللوحة)';
+      // light up on the board every terminal (K1.A1) and part (K1, F1) the hint names; on a phone the board zooms onto them
+      const terms = [...new Set(f.hint.match(/\b[A-Z]{1,2}\d+\.[A-Za-z0-9]+\b/g) || [])].filter(id => board.term(id));
+      const byWord = [[/المحرك/, t => t.motor], [/الأوفرلود/, t => t.thermal && !t.breaker], [/الكونتاكتور/, (t, p) => p.type === 'contactor'], [/المؤقت/, (t, p) => /^timer/.test(p.type)]]
+        .map(([re, is]) => re.test(f.hint) && board.parts.find(p => is(board.types[p.type] || {}, p))).find(Boolean); // a part named only in words
+      const named = (f.hint.match(/\b[A-Z]{1,2}\d+\b/g) || []).find(id => board.parts.some(p => p.id === id)) || (byWord && byWord.id);
+      board.guide(terms, false, named || '');
+    };
     $('#fForm').onsubmit = e => {
       e.preventDefault();
       const pick = document.querySelector('#fForm input:checked'), r = $('#fRes'); r.hidden = false;

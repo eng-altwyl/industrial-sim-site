@@ -32,6 +32,8 @@
     onCtl: () => { if (!speed) tick(0.1); }, // paused: a pressed button still gets one step, so momentary inputs can be stepped
     onMeter: (id, tool) => meter(id, tool),
   });
+  // operating buttons under the board, one per breaker / button / switch on it (js/panel-ops.js)
+  if (window.PanelOps) PanelOps(board, $('.board-scroll'), (p, d) => { if (!speed && d) tick(0.1); });
   const meter = Instruments(board, () => solved, (d, info) => { $('#lcd').textContent = d; $('#meterInfo').textContent = info; });
   board.color = '#111111';
 
