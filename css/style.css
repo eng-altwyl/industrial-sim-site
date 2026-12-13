@@ -2291,3 +2291,4 @@ span.ac-builds{cursor:default}
 .ac-pstep bdi,.ac-stage bdi,.ac-bgrid bdi,.ac-iocards bdi,.ac-chips bdi,.ac-order bdi{unicode-bidi:isolate;direction:ltr}
 @media (prefers-reduced-motion:reduce){.ac-chips button.shake{animation:none}}
 @media (max-width:620px){.ac-steps{grid-template-columns:repeat(3,1fr)}}
+#rbBench .rb-part{cursor:grab;touch-action:none}#rbBench .rb-part:active{cursor:grabbing}

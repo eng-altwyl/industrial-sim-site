@@ -61,7 +61,27 @@ window.RoboBench = function (host, ui) {
     const anim = () => { drawTray(); drawParts(lastState); if (parts.some(q => q.fly)) requestAnimationFrame(anim); else redraw(lastState); };
     requestAnimationFrame(anim);
   }
-  gParts.addEventListener('click', e => { const g = e.target.closest('.rb-traypart'); if (g) place(parts.find(q => q.id === g.dataset.id)); });
+  // drag: a part on the table moves with the pointer (its wires follow); a part dragged out of the box lands where it is dropped
+  const at = e => { const m = svg.getScreenCTM().inverse(), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+  let drag = null, dragged = false;
+  gParts.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.rb-part'); if (!g || e.target.closest('.rb-press') || e.button > 0) return;
+    const p = parts.find(q => q.id === g.dataset.id), [x, y] = at(e); if (!p) return;
+    drag = { p, dx: p.tray ? 0 : p.x - x, dy: p.tray ? 0 : p.y - y, x0: x, y0: y }; dragged = false;
+    try { g.setPointerCapture(e.pointerId); } catch {}
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return; const [x, y] = at(e);
+    if (!dragged && Math.hypot(x - drag.x0, y - drag.y0) < 6) return;
+    dragged = true; e.preventDefault();
+    const p = drag.p, vb = svg.viewBox.baseVal;
+    if (p.tray) { p.tray = false; delete p.fly; }
+    p.x = Math.max(vb.x + 40, Math.min(vb.x + vb.width - 40, x + drag.dx)); p.y = Math.max(vb.y + 30, Math.min(vb.y + vb.height - 60, y + drag.dy));
+    drawTray(); drawWires(); drawParts(lastState); drawTerms();
+  });
+  const endDrag = () => { if (drag && dragged) { const p = drag.p; say(S.KINDS[p.kind].name + ' في مكانه الجديد. أسلاكه تتبعه أينما حرّكته.', 'ok'); redraw(lastState); } drag = null; };
+  svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+  gParts.addEventListener('click', e => { if (dragged) { dragged = false; return; } const g = e.target.closest('.rb-traypart'); if (g) place(parts.find(q => q.id === g.dataset.id)); });
   gParts.addEventListener('keydown', e => { const g = e.target.closest('.rb-traypart'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); place(parts.find(q => q.id === g.dataset.id)); } });
 
   const termPos = t => { if (POS[t]) return POS[t]; const [id, k] = t.split(':'), p = parts.find(q => q.id === id); const o = OFF[p.kind][k]; return [p.x + o[0], p.y + o[1]]; };

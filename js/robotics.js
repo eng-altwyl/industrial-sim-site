@@ -158,15 +158,25 @@
   });
   $('#rbMissions').innerHTML = M.map((m, i) => `<button type="button" data-id="${m.id}"><span class="rb-mn">${i + 1}</span><span><b>${esc(m.title)}</b><small>${esc(m.level)}</small></span></button>`).join('') + `<button type="button" data-id="free"><span class="rb-mn">${IC.spark}</span><span><b>بناء حر</b><small>صمّم دائرتك</small></span></button>`;
   let freeProg = M[0];
-  function setMission(id) {
+  // each task keeps its build (parts, wires, code) in this browser: switching tasks or reloading never loses it
+  const WK = 'bench-work', work = (() => { try { return JSON.parse(localStorage.getItem(WK)) || {}; } catch { return {}; } })();
+  let cur = null;
+  const keep = () => { if (!cur) return; work[cur] = { ...bench.snapshot(), code: ed.value }; try { localStorage.setItem(WK, JSON.stringify(work)); } catch {} };
+  function setMission(id, fresh) {
+    if (id === cur && !fresh) return; // clicking the open task again does not reset it
+    keep(); cur = null;
     $$('#rbMissions button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
     $('#rbFree').hidden = id !== 'free';
     $('#rbAuto').hidden = id === 'free';
-    if (id === 'free') { bench.free(); $('#rbSteps').innerHTML = '<p>أضف قطعاً، ووصّلها، ثم اختر أحد برامج المهام ليعمل على دائرتك. جرّب أخطاء مقصودة: لمبة بلا مقاومة، أو محرك بلا أرضي مشترك.</p>'; setCode(freeProg.code); return; }
-    const m = M.find(x => x.id === id); bench.load(m);
+    const w = !fresh && work[id];
+    if (id === 'free') { bench.free(); if (w) { bench.restore(w); setCode(w.code || ''); } cur = id; $('#rbSteps').innerHTML = '<p>أضف قطعاً، ووصّلها، ثم اختر أحد برامج المهام ليعمل على دائرتك. جرّب أخطاء مقصودة: لمبة بلا مقاومة، أو محرك بلا أرضي مشترك.</p>'; setCode(freeProg.code); return; }
+    const m = M.find(x => x.id === id); if (w) bench.restore(w, m); else bench.load(m);
     $('#rbSteps').innerHTML = `<p class="rb-goal">${esc(m.goal)}</p><ol class="rb-stepl">${m.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><details class="rb-why"><summary>لماذا نوصّلها هكذا؟</summary><p>${esc(m.why)}</p></details>`;
-    setCode(m.code); $('#rbSerial').textContent = '';
+    setCode(w ? w.code || m.code : m.code); $('#rbSerial').textContent = ''; cur = id;
+    if (w) msg('رجعت إلى عملك في هذه المهمة كما تركته. «ابدأ من جديد» يعيد القطع إلى الصندوق.', 'ok');
   }
+  addEventListener('pagehide', keep); setInterval(keep, 4000);
+  $('#rbReset').onclick = () => { if (!cur) return; const id = cur; delete work[id]; cur = null; setMission(id, true); keep(); msg('بدأت المهمة من جديد: القطع في الصندوق.'); };
   $('#rbMissions').onclick = e => { const b = e.target.closest('button'); if (b) setMission(b.dataset.id); };
   $('#rbFreeAdd').onchange = e => { if (e.target.value) bench.add(e.target.value); e.target.value = ''; };
   $('#rbFreeProg').innerHTML = M.map(m => `<option value="${m.id}">${esc(m.title)}</option>`).join('');
@@ -186,7 +196,7 @@
   };
   $('#rbLoad').onchange = e => {
     const o = saved().find(p => p.id === +e.target.value); e.target.value = ''; if (!o) return;
-    setMission(o.m || 'free'); bench.restore(o, M.find(x => x.id === o.m)); setCode(o.code || ''); runLabel(false);
+    setMission(o.m || 'free'); cur = o.m || 'free'; bench.restore(o, M.find(x => x.id === o.m)); setCode(o.code || ''); runLabel(false);
   };
   $('#rbPrint').onclick = () => {
     const m = bench.mission, sh = bench.sheet(), n = {}; sh.parts.forEach(x => (n[x] = (n[x] || 0) + 1));
