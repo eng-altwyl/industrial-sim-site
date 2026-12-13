@@ -2144,7 +2144,7 @@ span.ac-builds{cursor:default}
 .ac-toast.warn{background:#8a5300}.ac-toast.bad{background:var(--red)}
 
 .ac-work{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;min-width:0}
-.ac-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg2);padding:4px;border-radius:14px;margin-bottom:12px}
+.ac-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--bg2);padding:4px;border-radius:14px;margin-bottom:12px}
 .ac-steps button{border:0;background:none;border-radius:10px;padding:7px 4px;font:inherit;font-size:.82rem;font-weight:700;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
 .ac-steps button span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line-d);font-size:.74rem}
 .ac-steps button.on{background:#fff;color:var(--txt);box-shadow:var(--sh-1)}.ac-steps button.on span{background:#14213D;color:#fff;border-color:#14213D}
@@ -2220,3 +2220,30 @@ span.ac-builds{cursor:default}
 .rb-traypart:hover,.rb-traypart:focus-visible{outline:none;filter:drop-shadow(0 0 6px #F79C0C)}
 @keyframes rbTray{50%{filter:drop-shadow(0 0 5px rgba(247,156,12,.9))}}
 @media (prefers-reduced-motion:reduce){.rb-traypart{animation:none}}
+/* Arduino course: the assistant tab */
+.ac-steps button.ping{position:relative}.ac-steps button.ping::after{content:"";position:absolute;top:6px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:#F79C0C;box-shadow:0 0 0 3px rgba(247,156,12,.3)}
+.ac-mbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ac-mbtns .btn.on{outline:2px solid #14213D;outline-offset:1px}
+.ac-mout h4{margin:10px 0 8px;font-size:.9rem;color:#14213D}
+.ac-diag,.ac-lines,.ac-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ac-diag li{border:1px solid var(--line);border-inline-start:5px solid #9aa4b5;border-radius:12px;padding:8px 12px;background:#fff}
+.ac-diag li.bad{border-inline-start-color:#d92d20;background:#fff6f5}.ac-diag li.warn{border-inline-start-color:#F79C0C;background:#fffaf2}.ac-diag li.tip{border-inline-start-color:#045BCC}.ac-diag li.ok{border-inline-start-color:#3c9a1b;background:#f4fbef}
+.ac-diag i{font-style:normal;font-size:.72rem;font-weight:800;color:#5b6475;display:block}.ac-diag p{margin:4px 0}.ac-diag pre{background:#0f1729;color:#e6edf7;padding:8px;border-radius:8px;font-size:.8rem;overflow:auto}
+.ac-lines li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}.ac-lines li.fresh{border-color:#F79C0C;background:#fffaf2}
+.ac-lines code{display:block;background:#0f1729;color:#e6edf7;border-radius:8px;padding:5px 8px;font-size:.82rem;white-space:pre-wrap;text-align:left}.ac-lines code span{color:#8a93a6;margin-inline-end:10px}
+.ac-lines p{margin:5px 0;font-size:.86rem}.ac-lines .ac-where{color:var(--mut);font-size:.78rem}
+.ac-cpart{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px;background:#fff}.ac-cpart>b code{font-size:.78rem;background:var(--bg2);padding:1px 6px;border-radius:6px}
+.ac-cpart em{float:inline-end;font-style:normal;font-size:.74rem;font-weight:800;border-radius:8px;padding:1px 8px}.ac-cpart em.ok{background:#eef8e6;color:#2d6a12}.ac-cpart em.todo{background:#fff3df;color:#9a5b00}.ac-cpart em.tray{background:#f0f1f4;color:#5b6475}
+.ac-cpart ul{margin:6px 0 0;padding-inline-start:18px;font-size:.86rem}
+.ac-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.ac-facts div{background:var(--bg2);border-radius:10px;padding:6px 9px}.ac-facts small{display:block;color:var(--mut);font-size:.72rem}
+.ac-log li{display:flex;gap:10px;font-size:.84rem;border-bottom:1px solid var(--line);padding:4px 0}.ac-log time{color:var(--mut);font-size:.76rem;min-width:44px}
+.ac-log .k-wire-bad,.ac-log .k-check-bad,.ac-log .k-compile,.ac-log .k-crash,.ac-log .k-burnt{color:#b42318}.ac-log .k-check-ok{color:#2d6a12;font-weight:700}
+.ac-proj{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.ac-proj h4{margin:0 0 8px;font-size:.92rem}
+.ac-projrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ac-projrow label{display:grid;gap:3px;font-size:.8rem;font-weight:700}.ac-projrow input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:9px}
+.ac-projs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.ac-projs li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px}
+.ac-projs img,.ac-noimg{width:72px;height:46px;object-fit:cover;border-radius:7px;background:var(--bg2)}.ac-projs div{flex:1;min-width:0}.ac-projs small{display:block;color:var(--mut);font-size:.74rem}
+@media (max-width:620px){.ac-facts{grid-template-columns:1fr 1fr}.ac-projrow{grid-template-columns:1fr}}
+/* Arduino course: the light sensor's room (time of day, desk lamp, hand) */
+.ac-env{display:grid;gap:6px}.ac-envrow{display:flex;gap:4px;flex-wrap:wrap}
+.ac-envrow button{font:inherit;font-size:.8rem;font-weight:700;border:1px solid rgba(255,255,255,.5);background:rgba(20,33,61,.72);color:#fff;border-radius:9px;padding:5px 10px;cursor:pointer}
+.ac-envrow button.on{background:#F79C0C;color:#14213D;border-color:#F79C0C}.ac-envrow button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ac-envtip{display:block;font-size:.74rem;color:#fff;background:rgba(20,33,61,.78);border-radius:8px;padding:4px 8px;max-width:300px}

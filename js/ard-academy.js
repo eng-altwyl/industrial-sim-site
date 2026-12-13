@@ -5,7 +5,7 @@
   const C = window.ArdCourse, Sim = window.RoboSim, Code = window.RoboCode, IC = window.RB_IC || {};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const L_ = C.LESSONS, KEY = 'ard-academy';
-  const S = (() => { try { return Object.assign({ done: {}, code: {}, wired: {}, placed: {}, at: 0 }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { return { done: {}, code: {}, wired: {}, placed: {}, at: 0 }; } })();
+  const S = (() => { try { return Object.assign({ done: {}, code: {}, wired: {}, placed: {}, log: {}, at: 0 }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { return { done: {}, code: {}, wired: {}, placed: {}, log: {}, at: 0 }; } })();
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
   // ---------------------------------------------------------------- chapters
@@ -22,7 +22,8 @@
   window.addEventListener('hashchange', () => route(true));
 
   // ---------------------------------------------------------------- bench and state
-  const bench = window.ArdBench($('#acStage'), { onInput: (k, v) => syncInputs(k, v), onPlace: id => placePart(id) });
+  const bench = window.ArdBench($('#acStage'), { onInput: (k, v) => syncInputs(k, v), onPlace: id => placePart(id), onEnv: (k, v, E) => { drawEnv(); note('env', { what: k === 'time' ? 'غيّر الوقت إلى ' + TIMES[v] : k === 'lamp' ? (v ? 'أشعل مصباح المكتب' : 'أطفأ مصباح المكتب') : v ? 'غطّى حساس الضوء بيده' : 'رفع يده عن حساس الضوء' }); } });
+  const TIMES = { day: 'نهار', dusk: 'غروب', night: 'ليل' };
   const cur = { i: Math.min(S.at || 0, L_.length - 1), tab: 'idea', hint: 0, mach: null, wired: new Set(), placed: new Set(), seen: 0, solveArmed: false };
   const jkey = w => w[0] + '|' + w[1];
   const L = () => L_[cur.i];
@@ -31,10 +32,32 @@
   const partOf = w => { const id = w[1].split(':')[0]; return C.PARTS[id] ? id : null; };
   const ready = w => !partOf(w) || cur.placed.has(partOf(w));
   const unplaced = () => L().parts.filter(id => !cur.placed.has(id));
+  // ---------------------------------------------------------------- the watcher: every action goes into the lesson's log
+  const MT = window.ArdMentor;
+  const TABS = { idea: 'افهم الفكرة', wire: 'ركّب ووصّل', code: 'اكتب وشغّل', serial: 'الشاشة التسلسلية', mentor: 'المساعد' };
+  function note(k, x, merge) {
+    const id = L().id, log = (S.log[id] ||= []), last = log[log.length - 1];
+    if (merge && last && last.k === k && (k !== 'knob' || last.x.name === x.name)) { last.x = x; last.t = Date.now(); }
+    else { log.push({ t: Date.now(), k, x }); if (log.length > 300) log.splice(0, log.length - 300); }
+    save(); watch(k, x);
+    if (cur.tab === 'mentor' && cur.mview === 'log') mentor('log');
+  }
+  // the assistant speaks up by itself when a pattern shows the trainee is stuck
+  function watch(k, x) {
+    const log = S.log[L().id] || [], n = kk => log.filter(e => e.k === kk).length;
+    let say = '';
+    if (k === 'wire-bad' && log.filter(e => e.k === 'wire-bad' && e.x.to === x.to).length === 2) say = `هذه المرة الثانية التي يخطئ فيها سلك ${x.to}. افتح «المساعد» ثم «اشرح التركيب» لترى لماذا يذهب إلى رجله.`;
+    else if (k === 'compile' && n('compile') % 3 === 2) say = 'تكرر خطأ الكتابة. افتح «المساعد» ثم «اشرح كودي»: سأريك كل سطر وماذا يعني.';
+    else if (k === 'check-bad' && n('check-bad') === 3) say = 'ثلاث محاولات تحقق لم تنجح. اضغط «ساعدني أحل المشكلة» في تبويب «المساعد» وسأفحص كل شيء خطوة خطوة.';
+    else if (k === 'solve') say = 'رأيت الحل. اقرأ كل سطر برتقالي، ثم امسح سطراً واكتبه بنفسك: هكذا تحفظه.';
+    if (!say) return;
+    toast(say, 'warn'); $('#acSteps [data-t=mentor]').classList.add('ping');
+  }
+  let lastLogged = '', editT = 0;
   const isNewPart = id => !(L_[cur.i - 1] || { parts: [] }).parts.includes(id);
   function placePart(id) {
     if (cur.placed.has(id)) return;
-    cur.placed.add(id); bench.place(id, true); S.placed[L().id] = [...cur.placed]; save();
+    cur.placed.add(id); bench.place(id, true); S.placed[L().id] = [...cur.placed]; save(); note('place', { name: C.PARTS[id].name });
     window.SFX && SFX.play('relay'); drawWire();
     toast(unplaced().length ? `ركّبت ${C.PARTS[id].name}. بقي في الصندوق ${unplaced().length}.` : `ركّبت ${C.PARTS[id].name}. كل القطع في مكانها، الآن وصّل أسلاكها بالأرجل.`, 'ok');
     if (cur.tab !== 'wire') tab('wire');
@@ -75,7 +98,7 @@
   }
   $('#acIdea').onclick = e => {
     const q = e.target.closest('[data-q]');
-    if (q) { const l = L(), right = +q.dataset.q === l.quiz.c; $$('#acQuiz [data-q]').forEach(b => b.classList.toggle('ok', right && b === q)); q.classList.toggle('bad', !right); const w = $('#acQuiz .ac-qwhy'); w.hidden = false; w.textContent = (right ? 'صحيح. ' : 'ليس تماماً. ') + l.quiz.why; window.SFX && SFX.play(right ? 'relay' : 'trip'); }
+    if (q) { const l = L(), right = +q.dataset.q === l.quiz.c; $$('#acQuiz [data-q]').forEach(b => b.classList.toggle('ok', right && b === q)); q.classList.toggle('bad', !right); const w = $('#acQuiz .ac-qwhy'); w.hidden = false; w.textContent = (right ? 'صحيح. ' : 'ليس تماماً. ') + l.quiz.why; window.SFX && SFX.play(right ? 'relay' : 'trip'); note('quiz', { ok: right, a: l.quiz.a[+q.dataset.q] }); }
     const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab);
   };
 
@@ -117,11 +140,11 @@
   $('#acWire').onchange = e => {
     const s = e.target.closest('select[data-k]'); if (!s || !s.value) return;
     const w = C.bench(L()).wires.find(x => jkey(x) === s.dataset.k), why = wrongWhy(w, s.value);
-    if (why) { $('#acWhy').className = 'ac-why bad'; $('#acWhy').textContent = why; s.value = ''; window.SFX && SFX.play('trip'); return; }
-    connect(w); $('#acWhy').className = 'ac-why'; window.SFX && SFX.play('relay'); drawWire();
+    if (why) { note('wire-bad', { pin: C.PIN_NAME(s.value), to: termName(w[1]), why }); $('#acWhy').className = 'ac-why bad'; $('#acWhy').textContent = why; s.value = ''; window.SFX && SFX.play('trip'); return; }
+    note('wire-ok', { pin: C.PIN_NAME(w[0]), to: termName(w[1]) }); connect(w); $('#acWhy').className = 'ac-why'; window.SFX && SFX.play('relay'); drawWire();
   };
   $('#acWire').onclick = e => {
-    if (e.target.closest('#acAutoWire')) { unplaced().forEach(placePart); missing().forEach(connect); drawWire(); return; }
+    if (e.target.closest('#acAutoWire')) { note('auto', { what: e.target.closest('#acAutoWire').textContent }); unplaced().forEach(placePart); missing().forEach(connect); drawWire(); return; }
     const pl = e.target.closest('[data-place]'); if (pl) { placePart(pl.dataset.place); return; }
     const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab);
   };
@@ -138,26 +161,29 @@
     $('#acGut').scrollTop = ed.scrollTop;
   }
   let saveT = 0;
-  ed.addEventListener('input', () => { errLine = 0; gutter(); clearTimeout(saveT); saveT = setTimeout(() => { S.code[L().id] = ed.value; save(); }, 400); });
+  ed.addEventListener('input', () => { errLine = 0; gutter(); clearTimeout(saveT); saveT = setTimeout(() => { S.code[L().id] = ed.value; save(); }, 400); clearTimeout(editT); editT = setTimeout(logEdit, 2500); });
+  function logEdit() { clearTimeout(editT); const d = MT.diffText(lastLogged, ed.value); if (d) { lastLogged = ed.value; note('edit', { what: d }); } }
   ed.addEventListener('scroll', () => ($('#acGut').scrollTop = ed.scrollTop));
   ed.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const p = ed.selectionStart; ed.setRangeText('  ', p, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); } });
   function result(kind, html) { $('#acResult').className = 'ac-result ' + kind; $('#acResult').innerHTML = html; }
-  function setCode(src) { ed.value = src; errLine = 0; gutter(); }
+  function setCode(src) { ed.value = src; errLine = 0; gutter(); lastLogged = src; }
 
   function runBtn() { $('#acRun').innerHTML = cur.mach ? (IC.stop || '') + ' أوقف' : (IC.play || '') + ' شغّل على اللوحة'; }
   function stop() { cur.mach = null; bench.update(null, false); runBtn(); pins(null); }
   function restart() { stop(); run(); }
   function run() {
     const c = Code.compile(ed.value);
-    if (c.errors.length) { errLine = c.errors[0].line; gutter(); result('bad', `<b>السطر ${c.errors[0].line}: ${esc(c.errors[0].msg)}</b><p>${esc(c.errors[0].hint)}</p>`); tab('code'); return; }
+    logEdit();
+    if (c.errors.length) { note('compile', { line: c.errors[0].line, msg: c.errors[0].msg }); errLine = c.errors[0].line; gutter(); result('bad', `<b>السطر ${c.errors[0].line}: ${esc(c.errors[0].msg)}</b><p>${esc(c.errors[0].hint)}</p>`); tab('code'); return; }
     const parts = C.bench(L()).parts, wires = wiredWires();
     const m = Sim.Machine(c.prog, () => Sim.Circuit(parts, wires, m.st, bench.inputs));
-    m.start(); cur.mach = { m, parts, wires, last: performance.now() }; cur.seen = 0; $('#acMon').textContent = '';
+    m.start(); cur.mach = { m, parts, wires, last: performance.now() }; cur.seen = 0; cur.burnt = false; $('#acMon').textContent = '';
+    note('run', { miss: missing().length });
     runBtn();
     const miss = missing().length; toast(miss ? `يعمل البرنامج، لكن ${miss === 1 ? 'سلكاً واحداً غير موصول' : miss + ' أسلاك غير موصولة'}: بعض القطع لن تستجيب. افتح «وصّل».` : 'يعمل البرنامج على اللوحة. تفاعل مع القطع في النموذج.', miss ? 'warn' : 'ok');
     window.SFX && SFX.play('relay');
   }
-  $('#acRun').onclick = () => (cur.mach ? stop() : run());
+  $('#acRun').onclick = () => (cur.mach ? (stop(), note('stop')) : run());
   function loop(now) {
     requestAnimationFrame(loop);
     const r = cur.mach; if (!r) return;
@@ -167,16 +193,17 @@
     bench.update({ out: r.m.st.out, parts: st }, true);
     pins(r.m.st);
     if (r.m.st.serial.length !== cur.seen || r.m.st.serial.length >= 200) { cur.seen = r.m.st.serial.length; const mon = $('#acMon'); mon.textContent = r.m.st.serial.slice(-200).join('\n'); mon.scrollTop = mon.scrollHeight; }
-    if (Object.values(st).some(s => s && s.burnt)) toast('احترقت لمبة! وصلت بلا مقاومة.', 'bad');
-    if (!alive) { const e = r.m.st.error ? Code.why(r.m.st.error) : null; stop(); if (e) result('bad', `<b>توقف البرنامج: ${esc(e.msg)}</b><p>${esc(e.hint)}</p>`); }
+    if (Object.values(st).some(s => s && s.burnt)) { toast('احترقت لمبة! وصلت بلا مقاومة.', 'bad'); if (!cur.burnt) { cur.burnt = cur.lastBurnt = true; note('burnt'); } }
+    if (!alive) { const e = r.m.st.error ? Code.why(r.m.st.error) : null; stop(); if (e) note('crash', { msg: e.msg }); if (e) result('bad', `<b>توقف البرنامج: ${esc(e.msg)}</b><p>${esc(e.hint)}</p>`); }
   }
   requestAnimationFrame(loop);
 
   $('#acCheck').onclick = () => {
     const miss = missing(), wait = unplaced();
-    if (wait.length) { result('warn', `<b>ركّب القطع أولاً.</b><p>ما زالت في الصندوق: ${wait.map(id => esc(C.PARTS[id].name)).join('، ')}.</p><button type="button" class="btn" data-tab="wire">افتح «ركّب ووصّل»</button>`); return; }
-    if (miss.length) { result('warn', `<b>أكمل التوصيل أولاً.</b><p>ينقص ${miss.length === 1 ? 'سلك واحد' : miss.length + ' أسلاك'}: ${miss.map(w => esc(termName(w[1]))).join('، ')}.</p><button type="button" class="btn" data-tab="wire">افتح «وصّل»</button>`); return; }
-    const r = C.check(L(), ed.value);
+    logEdit();
+    if (wait.length) { note('check-wait', { what: 'قطع في الصندوق' }); result('warn', `<b>ركّب القطع أولاً.</b><p>ما زالت في الصندوق: ${wait.map(id => esc(C.PARTS[id].name)).join('، ')}.</p><button type="button" class="btn" data-tab="wire">افتح «ركّب ووصّل»</button>`); return; }
+    if (miss.length) { note('check-wait', { what: miss.length + ' أسلاك ناقصة' }); result('warn', `<b>أكمل التوصيل أولاً.</b><p>ينقص ${miss.length === 1 ? 'سلك واحد' : miss.length + ' أسلاك'}: ${miss.map(w => esc(termName(w[1]))).join('، ')}.</p><button type="button" class="btn" data-tab="wire">افتح «وصّل»</button>`); return; }
+    const r = C.check(L(), ed.value); cur.lastCheck = r; note(r.ok ? 'check-ok' : 'check-bad', { msg: r.msg });
     if (r.line) { errLine = r.line; gutter(); }
     if (!r.ok) { result('bad', `<b>${esc(r.msg)}</b>${r.hint ? `<p>${esc(r.hint)}</p>` : ''}<p class="ac-small">جرّبتُ كودك ${(L().run / 1000)} ثوانٍ في المحاكي${L().script ? ' وتفاعلت مع القطع بنفسي' : ''}. ${cur.hint < L().hints.length ? 'تحتاج دفعة؟ اضغط «تلميح».' : ''}</p>`); window.SFX && SFX.play('trip'); return; }
     const first = !S.done[L().id]; S.done[L().id] = true; S.code[L().id] = ed.value; save();
@@ -187,26 +214,26 @@
   };
   $('#acHint').onclick = () => {
     const h = L().hints; if (!h.length) return;
-    const k = Math.min(cur.hint, h.length - 1); cur.hint = Math.min(cur.hint + 1, h.length);
+    const k = Math.min(cur.hint, h.length - 1); cur.hint = Math.min(cur.hint + 1, h.length); note('hint', { n: k + 1 });
     result('tip', `<b>تلميح ${k + 1} من ${h.length}</b><p dir="auto">${esc(h[k])}</p>${cur.hint >= h.length ? '<p class="ac-small">هذا آخر تلميح. إن علقت فاضغط «الحل» وقارنه بكودك سطراً بسطر.</p>' : ''}`);
   };
   $('#acExplain').onclick = () => {
-    const ex = Code.explain(ed.value);
+    const ex = Code.explain(ed.value); note('explain');
     result('tip', `<b>شرح الكود سطراً بسطر</b><ol class="ac-explain">${ex.map(x => `<li><code dir="ltr">${x.line}: ${esc(x.code)}</code><span>${esc(x.text)}</span></li>`).join('')}</ol>`);
   };
   $('#acReview').onclick = () => {
-    const rv = Code.review(ed.value), lab = { bug: 'خطأ', warn: 'انتبه', tip: 'نصيحة', ok: 'سليم' };
+    note('review'); const rv = Code.review(ed.value), lab = { bug: 'خطأ', warn: 'انتبه', tip: 'نصيحة', ok: 'سليم' };
     result(rv.some(x => x.kind === 'bug') ? 'bad' : 'tip', `<b>مراجعة المساعد</b><ul class="ac-review">${rv.map(x => `<li class="${x.kind}"><i>${lab[x.kind]}</i>${esc(x.text)}</li>`).join('')}</ul>`);
   };
-  $('#acReset').onclick = () => { setCode(L().starter); S.code[L().id] = L().starter; save(); result('', ''); };
+  $('#acReset').onclick = () => { note('reset'); setCode(L().starter); S.code[L().id] = L().starter; save(); result('', ''); };
   $('#acSolve').onclick = () => {
     if (!cur.solveArmed) { cur.solveArmed = true; $('#acSolve').textContent = 'متأكد؟ اضغط ثانية'; setTimeout(() => { cur.solveArmed = false; $('#acSolve').textContent = 'الحل'; }, 3000); return; }
-    cur.solveArmed = false; $('#acSolve').textContent = 'الحل'; setCode(L().solution); result('tip', '<b>هذا الحل.</b><p>اقرأ الأسطر المعلّمة بالبرتقالي في الهامش: هي الجديد في هذا الدرس. ثم اضغط «تحقق من الحل».</p>');
+    cur.solveArmed = false; $('#acSolve').textContent = 'الحل'; setCode(L().solution); note('solve'); result('tip', '<b>هذا الحل.</b><p>اقرأ الأسطر المعلّمة بالبرتقالي في الهامش: هي الجديد في هذا الدرس. ثم اضغط «تحقق من الحل».</p>');
   };
   $('#acResult').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab); };
 
   // ---------------------------------------------------------------- 4 · serial
-  $('#acSend').onsubmit = e => { e.preventDefault(); const v = $('#acSendTx').value; if (!v) return; if (!cur.mach) { toast('شغّل البرنامج أولاً ثم أرسل.', 'warn'); return; } for (const ch of v) cur.mach.m.st.rx.push(ch); $('#acSendTx').value = ''; };
+  $('#acSend').onsubmit = e => { e.preventDefault(); const v = $('#acSendTx').value; if (!v) return; if (!cur.mach) { toast('شغّل البرنامج أولاً ثم أرسل.', 'warn'); return; } for (const ch of v) cur.mach.m.st.rx.push(ch); $('#acSendTx').value = ''; note('serial', { text: v }); };
   $('#acMonClear').onclick = () => { $('#acMon').textContent = ''; if (cur.mach) cur.mach.m.st.serial.length = 0; cur.seen = 0; };
 
   // ---------------------------------------------------------------- the stage: inputs, live pins, toasts
@@ -214,16 +241,29 @@
     const p = L().parts, inp = bench.inputs, rows = [];
     if (p.includes('btn')) rows.push(`<button type="button" class="ac-press" id="acPress">اضغط الزر<small>أو مفتاح المسافة</small></button>`);
     if (p.includes('pot')) rows.push(`<label>المقبض<input type="range" min="0" max="100" value="${Math.round(inp.knob.pot * 100)}" data-in="pot"><output>${Math.round(inp.knob.pot * 1023)}</output></label>`);
-    if (p.includes('ldr')) rows.push(`<label>الإضاءة<input type="range" min="0" max="100" value="${Math.round(inp.knob.ldr * 100)}" data-in="ldr"><output>${Math.round(inp.knob.ldr * 100)}%</output></label>`);
+    if (p.includes('ldr')) rows.push(`<div class="ac-env" id="acEnv"></div>`);
+    if (p.includes('son')) rows.push(`<small class="ac-envtip">اسحب اللوح الخشبي في النموذج لتقرّبه أو تبعده، أو استعمل المؤشر:</small>`);
     if (p.includes('son')) rows.push(`<label>المسافة<input type="range" min="3" max="200" value="${inp.dist}" data-in="dist"><output>${inp.dist} cm</output></label>`);
     $('#acInputs').innerHTML = rows.join('');
-    $('#acInputs').hidden = !rows.length;
+    $('#acInputs').hidden = !rows.length; drawEnv();
     const pr = $('#acPress');
     if (pr) { const set = v => { bench.setInput('btn', v); pr.classList.toggle('on', v); }; pr.onpointerdown = e => { pr.setPointerCapture(e.pointerId); set(true); }; pr.onpointerup = pr.onpointercancel = () => set(false); }
   }
+  // the light sensor's world: what you would really do to make it dark
+  function drawEnv() {
+    const box = $('#acEnv'); if (!box) return; const E = bench.env;
+    box.innerHTML = `<div class="ac-envrow" role="group" aria-label="وقت اليوم">${Object.entries(TIMES).map(([k, t]) => `<button type="button" data-env="time" data-v="${k}" class="${E.time === k ? 'on' : ''}" aria-pressed="${E.time === k}">${t}</button>`).join('')}</div>
+      <div class="ac-envrow"><button type="button" data-env="lamp" class="${E.lamp ? 'on' : ''}" aria-pressed="${E.lamp}">${E.lamp ? 'المصباح مضاء' : 'المصباح مطفأ'}</button><button type="button" data-env="hand" class="${E.hand ? 'on' : ''}" aria-pressed="${E.hand}">${E.hand ? 'يدك تغطي الحساس' : 'غطِّ الحساس بيدك'}</button></div>
+      <small class="ac-envtip">يصل إلى الحساس الآن: <b id="acLdrOut">${Math.round(bench.inputs.knob.ldr * 100)}%</b> من الضوء. في الواقع: اضغط المصباح أو الحساس في النموذج نفسه.</small>`;
+  }
+  $('#acInputs').onclick = e => { const b = e.target.closest('[data-env]'); if (!b) return; const k = b.dataset.env; bench.setEnv(k, k === 'time' ? b.dataset.v : !bench.env[k]); };
   $('#acInputs').oninput = e => { const r = e.target.closest('[data-in]'); if (!r) return; const k = r.dataset.in, v = k === 'dist' ? +r.value : r.value / 100; bench.setInput(k, v); };
+  let knobT = 0;
   function syncInputs(k, v) {
+    if (k === 'btn' && v) { const log = S.log[L().id] || [], last = log[log.length - 1]; note('press', { n: last && last.k === 'press' ? last.x.n + 1 : 1 }, true); }
+    if (k !== 'btn') { clearTimeout(knobT); if (k !== 'ldr') knobT = setTimeout(() => note('knob', { name: { pot: 'المقبض', ldr: 'الإضاءة', dist: 'المسافة' }[k], v: k === 'pot' ? Math.round(v * 1023) : k === 'ldr' ? Math.round(v * 100) + '%' : Math.round(v) + ' cm' }, true), 900); }
     const r = $(`#acInputs [data-in="${k}"]`); if (r && document.activeElement !== r) r.value = k === 'dist' ? v : Math.round(v * 100);
+    if (k === 'ldr' && $('#acLdrOut')) $('#acLdrOut').textContent = Math.round(v * 100) + '%';
     const o = r && r.nextElementSibling; if (o) o.textContent = k === 'pot' ? Math.round(v * 1023) : k === 'ldr' ? Math.round(v * 100) + '%' : Math.round(v) + ' cm';
     const pr = $('#acPress'); if (k === 'btn' && pr) pr.classList.toggle('on', v);
   }
@@ -251,8 +291,9 @@
   };
 
   // ---------------------------------------------------------------- tabs and lesson switching
-  function tab(t) {
-    cur.tab = t;
+  function tab(t, quiet) {
+    if (!quiet && t !== cur.tab) note('tab', { name: TABS[t] });
+    cur.tab = t; if (t === 'mentor') { $('#acSteps [data-t=mentor]').classList.remove('ping'); mentor(cur.mview || 'help'); }
     $$('#acSteps button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); });
     $$('.ac-pane').forEach(p => (p.hidden = p.dataset.t !== t));
     if (t === 'code') gutter();
@@ -268,9 +309,89 @@
     setCode(S.code[l.id] || l.starter);
     result('', ''); drawMap(); drawHead(); drawIdea(); drawWire(); drawInputs(); pins(null); runBtn();
     $$('.ac-views button:not([data-v=sound])').forEach(x => x.classList.toggle('on', x.dataset.v === 'iso'));
-    tab(S.done[l.id] ? 'code' : 'idea');
+    tab(S.done[l.id] ? 'code' : 'idea', true); cur.lastCheck = null; cur.lastBurnt = false; cur.mview = ''; $('#acMentorOut').innerHTML = ''; note('open', { title: l.title });
     if (scroll) $('#acHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  // ---------------------------------------------------------------- 5 · the assistant: help, explain, log, project, report
+  const hhmm = t => new Date(t).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+  const solNew = () => { const sl = L().solution.split('\n'); return C.newLines(cur.i, L().solution).map(k => sl[k]); };
+  const missNames = () => missing().map(w => termName(w[1]));
+  function mentor(view) {
+    cur.mview = view; const out = $('#acMentorOut'), l = L();
+    $$('#acMentor [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === view));
+    if (view === 'help') {
+      const D = MT.diagnose({ L: l, src: ed.value, unplaced: unplaced().map(id => C.PARTS[id].name), missing: missNames(), newSol: solNew(), check: C.check(l, ed.value), burnt: cur.lastBurnt, log: S.log[l.id] });
+      const lab = { bad: 'مشكلة', warn: 'انتبه', tip: 'فكرة', ok: 'سليم' };
+      out.innerHTML = `<h4>فحصت عملك بالترتيب: القطع، ثم الأسلاك، ثم كتابة الكود، ثم ما يفعله البرنامج.</h4><ol class="ac-diag">${D.map(x => `<li class="${x.kind}"><i>${lab[x.kind]}</i><b>${esc(x.title)}</b><p>${esc(x.body)}</p>${x.reveal ? `<details><summary>أرني الأسطر</summary><pre dir="ltr">${esc(x.reveal.join('\n'))}</pre></details>` : ''}${x.line ? `<button type="button" class="btn ac-quiet" data-line="${x.line}">اذهب إلى السطر ${x.line}</button>` : ''}${x.tab && x.tab !== 'code' ? `<button type="button" class="btn ac-quiet" data-tab="${x.tab}">افتح «${TABS[x.tab]}»</button>` : ''}</li>`).join('')}</ol>`;
+    } else if (view === 'code') {
+      const E = MT.explainCode(ed.value, new Set(C.newLines(cur.i, ed.value)));
+      out.innerHTML = `<h4>كل سطر في كودك: ماذا يفعل، ولماذا كُتب، ومتى تحتاجه. الأسطر البرتقالية جديدة في هذا الدرس.</h4><ol class="ac-lines">${E.map(x => `<li class="${x.fresh ? 'fresh' : ''}"><code dir="ltr"><span>${x.line}</span>${esc(x.code)}</code><p><b>ماذا يفعل:</b> ${esc(x.what)}</p>${x.why ? `<p><b>لماذا كُتب:</b> ${esc(x.why)}</p>` : ''}${x.when ? `<p><b>متى تحتاجه:</b> ${esc(x.when)}</p>` : ''}${x.where ? `<p class="ac-where">${esc(x.where)}</p>` : ''}</li>`).join('')}</ol>`;
+    } else if (view === 'circuit') {
+      const R = MT.explainCircuit(C, l, cur.placed, cur.wired), st = { ok: ['ok', 'مركّبة وموصولة'], todo: ['todo', 'مركّبة، أسلاكها ناقصة'], tray: ['tray', 'ما زالت في الصندوق'] };
+      out.innerHTML = `<h4>كيف تُركّب دائرة هذا الدرس، ولماذا كل سلك في مكانه.</h4>${R.map(r => `<div class="ac-cpart"><b>${esc(r.name)}${r.pins && r.pins.length ? ` <code dir="ltr">${r.pins.join(' · ')}</code>` : ''}</b><em class="${st[r.status][0]}">${st[r.status][1]}</em><ul>${r.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}`;
+    } else if (view === 'log') {
+      const log = S.log[l.id] || [], m = MT.summary(log);
+      out.innerHTML = `<h4>كل ما فعلته في هذا الدرس، من الأحدث إلى الأقدم.</h4><div class="ac-facts">${[['وقت العمل', m.mins + ' دقيقة'], ['تعديلات الكود', m.edits], ['مرات التشغيل', m.runs], ['محاولات التحقق', m.checks], ['أسلاك اخترت لها رجلاً خطأ', m.wrongWires], ['التلميحات', m.hints]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+        <ol class="ac-log">${log.slice().reverse().map(e => `<li class="k-${e.k}"><time>${hhmm(e.t)}</time>${esc(MT.logText(e))}</li>`).join('') || '<li>لم تفعل شيئاً بعد في هذا الدرس.</li>'}</ol>`;
+    }
+  }
+  $('#acMentor').onclick = e => {
+    const m = e.target.closest('[data-m]');
+    if (m) { const v = m.dataset.m; if (v === 'save') return saveProject(); if (v === 'print') return report(); if (v === 'ino') { MT.download((($('#acProjName').value || L().id).replace(/[^\w؀-ۿ-]+/g, '_')) + '.ino', ed.value); return; } note({ help: 'help', code: 'explain', circuit: 'circuit', log: 'tab' }[v], v === 'log' ? { name: 'سجل العمل' } : {}); mentor(v); return; }
+    const ln = e.target.closest('[data-line]'); if (ln) { tab('code'); const n = +ln.dataset.line, A = ed.value.split('\n'), at = A.slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0); ed.focus(); ed.setSelectionRange(at, at + A[n - 1].length); return; }
+    const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab);
+    const op = e.target.closest('[data-open]'); if (op) openProject(+op.dataset.open);
+    const del = e.target.closest('[data-del]'); if (del) { const P = projects().filter(p => p.id !== +del.dataset.del); localStorage.setItem(PK, JSON.stringify(P)); drawProjects(); }
+  };
+  // saved projects: code, parts, wires and a picture, in this browser
+  const PK = 'ard-projects', projects = () => { try { return JSON.parse(localStorage.getItem(PK)) || []; } catch { return []; } };
+  $('#acWho').value = localStorage.getItem('ard-who') || localStorage.getItem('site-user') || '';
+  $('#acWho').oninput = e => localStorage.setItem('ard-who', e.target.value);
+  function saveProject() {
+    logEdit(); const l = L(), name = $('#acProjName').value.trim() || l.title;
+    const p = { id: Date.now(), name, i: cur.i, lesson: l.title, code: ed.value, placed: [...cur.placed], wired: [...cur.wired], done: !!S.done[l.id], at: Date.now(), img: bench.snap(560) };
+    let P = [p, ...projects().filter(x => x.name !== name)].slice(0, 12);
+    // storage full: drop the older pictures first, then this one; the code and wiring always fit
+    const put = () => { try { localStorage.setItem(PK, JSON.stringify(P)); return true; } catch { return false; } };
+    if (!put()) { P.slice(1).forEach(x => (x.img = '')); if (!put()) { p.img = ''; if (!put()) { toast('مساحة الحفظ في المتصفح ممتلئة. احذف مشروعاً قديماً ثم احفظ.', 'bad'); return; } } }
+    note('save', { name }); drawProjects(); toast(`حُفظ المشروع «${name}» في هذا المتصفح.`, 'ok'); window.SFX && SFX.play('relay');
+  }
+  function openProject(id) {
+    const p = projects().find(x => x.id === id); if (!p) return; const l = L_[p.i];
+    S.code[l.id] = p.code; S.placed[l.id] = p.placed; S.wired[l.id] = p.wired; save(); go(p.i, true); $('#acProjName').value = p.name; toast(`فُتح المشروع «${p.name}».`, 'ok');
+  }
+  function drawProjects() {
+    const P = projects();
+    $('#acProjects').innerHTML = P.length ? `<ul class="ac-projs">${P.map(p => `<li>${p.img ? `<img src="${p.img}" alt="">` : '<span class="ac-noimg"></span>'}<div><b>${esc(p.name)}</b><small>${esc(p.lesson)} · ${new Date(p.at).toLocaleDateString('ar')}${p.done ? ' · منجز' : ''}</small></div><button type="button" class="btn ac-quiet" data-open="${p.id}">افتح</button><button type="button" class="btn ac-quiet" data-del="${p.id}" aria-label="احذف ${esc(p.name)}">احذف</button></li>`).join('')}</ul>` : '<p class="ac-small">لا مشاريع محفوظة بعد.</p>';
+  }
+  drawProjects();
+  function report() {
+    logEdit(); const l = L(), log = S.log[l.id] || [], m = MT.summary(log), n = id => l.parts.filter(p => C.PARTS[p].kind === id).length;
+    const parts = [['Arduino Uno', 1, 'مع كابل USB'], ...(l.parts.length ? [['لوحة تجارب (Breadboard)', 1, '']] : []), ...l.parts.map(id => [C.PARTS[id].name, 1, 'على ' + C.PARTS[id].wires.filter(w => w[2] === 'j').map(w => C.PIN_NAME(w[0])).join(' و')]),
+      ...(n('led') ? [['مقاومة 220 Ω', n('led'), 'واحدة مع كل لمبة']] : []), ...(n('ldr') ? [['مقاومة 10 kΩ', n('ldr'), 'مع حساس الضوء']] : []), ...(n('motor') ? [['بطارية للمحرك', 1, 'تغذية L298N']] : [])];
+    const J = C.bench(l).wires.filter(w => w[2] === 'j'); if (J.length) parts.push(['أسلاك توصيل (Jumper)', J.length, '']);
+    const r = S.done[l.id] ? { ok: true, text: 'أنجز المتدرب الدرس ونجح التحقق التلقائي' + (cur.lastCheck && cur.lastCheck.ok ? ': ' + cur.lastCheck.msg : '.') } : cur.lastCheck ? { ok: false, text: 'لم يكتمل بعد. آخر تحقق: ' + cur.lastCheck.msg } : { ok: false, text: 'لم يُجرَ التحقق بعد.' };
+    MT.print({ title: $('#acProjName').value.trim() || l.title, sub: `دورة Arduino · الدرس ${cur.i + 1}: ${l.title}`, who: $('#acWho').value.trim(), img: bench.snap(1100), parts,
+      wires: J.map(w => ['Arduino ' + C.PIN_NAME(w[0]), termName(w[1]) + (cur.wired.has(jkey(w)) ? '' : ' (غير موصول)')]), circuit: MT.explainCircuit(C, l, cur.placed, cur.wired).map(x => ({ name: x.name, lines: x.lines })),
+      code: ed.value, result: r, facts: [['الحالة', S.done[l.id] ? 'منجز' : 'قيد العمل'], ['وقت العمل', m.mins + ' دقيقة'], ['محاولات التحقق', m.checks], ['التلميحات', m.hints + (m.peeked ? ' + الحل' : '')]],
+      log: log.slice(-40).map(e => hhmm(e.t) + '  ' + MT.logText(e)) });
+    note('print');
+  }
+
+  // ---------------------------------------------------------------- the floating assistant sees the same picture
+  const courseOn = () => !$('#course').hidden;
+  (window.COACH ||= []).push(() => !courseOn() ? [] : MT.diagnose({ L: L(), src: ed.value, unplaced: [], missing: [], newSol: [], check: null, burnt: cur.lastBurnt, log: [] })
+    .filter(x => x.kind === 'bad').slice(0, 1).map(x => ({ id: 'ard-' + x.title + (x.line || ''), title: x.title, think: 'قبل أن أخبرك: اقرأ ' + (x.line ? `السطر ${x.line}` : 'آخر ما غيّرته') + ' ببطء. هل هو ما تقصده فعلاً؟', hint: x.body, fix: 'افتح تبويب «المساعد» في الدرس واضغط «ساعدني أحل المشكلة»: أفحص كل شيء خطوة خطوة.' })));
+  window.assistAll = () => {
+    if (!courseOn()) return [];
+    const steps = [...unplaced().map(id => ({ kind: 'add', text: 'ركّب ' + C.PARTS[id].name, why: 'اضغط القطعة في صندوق القطع أمام اللوحة، أو زرها في «ركّب ووصّل».' })),
+      ...missing().filter(ready).map(w => ({ kind: 'wire', text: 'وصّل سلك ' + termName(w[1]), why: 'اختر رجلها في جدول «ركّب ووصّل». رقم الرجل مكتوب في أعلى الكود.' }))];
+    steps.push(S.done[L().id] ? { kind: 'done', text: 'أنجزت هذا الدرس', why: L_[cur.i + 1] ? 'الدرس التالي: ' + L_[cur.i + 1].title : 'أنهيت الدورة كلها.' } : { kind: 'do', text: 'اكتب الكود ثم اضغط «تحقق من الحل»', why: L().goal });
+    return steps;
+  };
+  window.assistNext = () => (courseOn() ? window.assistAll().find(x => x.kind !== 'done') || null : null);
+  window.assistGuide = () => !courseOn(); // inside the course the assistant tab guides; the floating one watches and answers
 
   go(cur.i, false);
   route(false);

@@ -140,6 +140,8 @@
   function review(src) {
     const c = strip(src), out = [], num = s => (/^\d+$/.test(s) ? +s : null);
     const modes = {}; c.replace(/pinMode\s*\(\s*(\w+)\s*,\s*(\w+)/g, (_, p, m) => (modes[p] = m));
+    // a function's parameter (void light(int pin)) gets its pin from the caller, which set its mode
+    c.replace(/\b(?:void|int|long|bool|float|byte)\s+\w+\s*\(([^)]*)\)\s*\{/g, (_, ps) => ps.split(',').forEach(x => { const n = (/(\w+)\s*$/.exec(x.trim()) || [])[1]; if (n) modes[n] = 'param'; }));
     const consts = {}; c.replace(/(?:const\s+)?(?:int|byte)\s+(\w+)\s*=\s*(\d+)\s*;/g, (_, n, v) => (consts[n] = +v));
     const pin = p => (num(p) !== null ? num(p) : consts[p]);
     c.replace(/digitalWrite\s*\(\s*(\w+)/g, (_, p) => { if (!modes[p] && pin(p) !== 13) out.push({ kind: 'bug', text: `تكتب على الرجل ${p} بـ digitalWrite لكنك لم تجعلها OUTPUT في setup(). أضف: pinMode(${p}, OUTPUT);` }); });

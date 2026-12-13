@@ -182,6 +182,10 @@ window.RoboBench = function (host, ui) {
     autoWire() { if (!mission) return; stop(); parts.forEach(p => (p.tray = false)); wires = mission.need.map(w => w.slice()); redraw(); say('وُصّلت الأسلاك. تتبّع كل سلك وافهم لماذا هو هنا، ثم شغّل.'); },
     clear() { stop(); wires = []; pending = null; redraw(); say('أُزيلت كل الأسلاك.'); },
     run, stop,
+    // a saved build and the material for the printed report
+    snapshot() { return { m: mission && mission.id, parts: parts.map(({ fly, ...p }) => ({ ...p })), wires: wires.map(w => w.slice()) }; },
+    restore(o, m) { stop(); mission = m || null; parts = o.parts.map(p => ({ ...p })); wires = o.wires.map(w => w.slice()); pending = null; redraw(); say('فُتح المشروع المحفوظ كما تركته.', 'ok'); },
+    sheet() { return { svg: svg.outerHTML, parts: parts.map(p => S.KINDS[p.kind].name), wires: wires.map(([a, b]) => [nameOf(a), nameOf(b)]) }; },
     get running() { return running; }, get mission() { return mission; }, get wires() { return wires; },
     missing() { return mission ? S.check(mission, parts, wires).missing.map(([a, b]) => nameOf(a) + ' ↔ ' + nameOf(b)) : []; },
   };

@@ -141,12 +141,16 @@ window.ArdBench = function (host, opt) {
       g.add(resistor(hole(c + 1, 1), railHole('gnd', c + 1), R10K), shortWire(hole(c, 0), railHole('5v', c), 0xd62828));
       // desk lamp above it: its beam shows how much light the sensor sees
       const lamp = new T.Group(); lamp.position.set(x + 8, TOP + 46, z - 4);
-      add(lamp, cyl(7, 9, M(0x2d3340, { metalness: 0.6, roughness: 0.35 }), 0, 0, 0, 28, 4));
+      const shade = cyl(7, 9, M(0x2d3340, { metalness: 0.6, roughness: 0.35 }), 0, 0, 0, 28, 4); add(lamp, shade);
+      shade.userData.act = 'lamp'; pickables.push(shade); disc.userData.act = 'hand'; pickables.push(disc);
+      const hand = new T.Group(), skin = M(0xd9a27e, { roughness: 0.7 }); hand.position.set(x - 2, TOP + hgt + 30, z + 2);
+      add(hand, rbox(13, 4, 15, 2, skin, 0, 0, 0)); for (let f = 0; f < 4; f++) hand.add(cyl(1.4, 11, skin, -4.5 + f * 3, 1.6, -12, 12)).children.slice(-1)[0].rotation.x = Math.PI / 2;
+      hand.add(cyl(1.5, 8, skin, 7.5, 1.6, -3, 12)); hand.children.slice(-1)[0].rotation.z = Math.PI / 2.4; hand.visible = false; g.add(hand);
       const bulb = new T.Mesh(new T.SphereGeometry(3.4, 18, 10), M(0xfff1c2, { emissive: lin(0xffe08a), emissiveIntensity: 1 })); bulb.position.y = -0.5; lamp.add(bulb);
       const beam = new T.Mesh(new T.ConeGeometry(16, 40, 32, 1, true), new T.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
       beam.position.set(-4, -20, 2); beam.rotation.z = -0.2; lamp.add(beam);
       g.add(lamp, tube([[x + 8, TOP + 51, z - 4], [x + 20, TOP + 62, z - 10], [x + 34, TOP + 40, z - 14], [x + 34, Y, z - 14]], 1, M(0x2d3340)));
-      live[id] = { beam, bulb };
+      live[id] = { beam, bulb, hand, hy: TOP + hgt + 3.5 };
     },
     sonar(id, P, g) {
       const c = P.col, x = (colX(c) + colX(c + 3)) / 2, z = rowZ(3), h0 = TOP + 4;
@@ -162,7 +166,7 @@ window.ArdBench = function (host, opt) {
       for (let i = 0; i < 4; i++) g.add(box(0.64, 6, 0.64, MAT.gold, colX(c + i), TOP - 1.5, z));
       g.add(pcb, shortWire(hole(c, 0), railHole('5v', c), 0xd62828), shortWire(hole(c + 3, 0), railHole('gnd', c + 3), 0x1d1d1f));
       const wall = new T.Group(), wood = M(0xc08a52, { roughness: 0.8 });
-      add(wall, rbox(56, 34, 10, 2, wood, 0, Y, 0));
+      const plank = rbox(56, 34, 10, 2, wood, 0, Y, 0); add(wall, plank); plank.userData.act = 'wall'; pickables.push(plank);
       const tag = textSprite('50 cm', '#14213D', '#ffffff', 6); tag.position.set(0, Y + 42, 0); wall.add(tag);
       wall.position.set(x, 0, z - 40); g.add(wall);
       const waves = [0, 1, 2].map(i => { const r = new T.Mesh(new T.TorusGeometry(10, 0.35, 6, 40, Math.PI * 0.7), new T.MeshBasicMaterial({ color: 0x7fd3ff, transparent: true, opacity: 0 })); r.rotation.set(Math.PI / 2, 0, Math.PI * 1.15 + Math.PI); r.position.set(x, h0 + 10, z - 12); r.userData.ph = i / 3; g.add(r); return r; });
@@ -258,6 +262,16 @@ window.ArdBench = function (host, opt) {
     if (trayMesh && !Object.values(partG).some(x => x.userData.home)) { group.remove(trayMesh); trayMesh = null; }
   }
   const inputs = { pressed: {}, knob: { pot: 0.5, ldr: 0.8 }, dist: 50 };
+  // the room around the bench: what the light sensor really sees is the sun through the window plus the desk lamp,
+  // unless a hand covers it. The scene darkens with the time of day.
+  const env = { time: 'day', lamp: true, hand: false }, SUN = { day: 0.62, dusk: 0.28, night: 0.02 }, SKY = { day: 1, dusk: 0.55, night: 0.2 };
+  const LIGHTS = []; scene.traverse(o => o.isLight && LIGHTS.push([o, o.intensity])); const BG = scene.background.clone();
+  function applyEnv() {
+    const ldr = lesson && lesson.parts.includes('ldr'), k = ldr ? SKY[env.time] : 1;
+    LIGHTS.forEach(([l, i]) => (l.intensity = i * k)); scene.background.copy(BG).multiplyScalar(k); if (scene.fog) scene.fog.color.copy(scene.background);
+    if (ldr) setInput('ldr', env.hand ? 0.03 : Math.min(1, SUN[env.time] + (env.lamp ? 0.36 : 0)));
+  }
+  function setEnv(k, v) { env[k] = v; applyEnv(); opt.onEnv && opt.onEnv(k, v, env); }
   function setLesson(L, wired, placed) {
     if (group) { scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     group = new T.Group(); scene.add(group); lesson = L; wires = {}; pickables.length = 0; trayPick = []; trayMesh = null;
@@ -274,6 +288,7 @@ window.ArdBench = function (host, opt) {
       group.add(trayMesh);
     }
     tagL.visible = !(L.parts || []).length;
+    Object.assign(env, { time: 'day', lamp: true, hand: false }); applyEnv();
     C.bench(L).wires.filter(w => w[2] === 'j' && wired.has(w[0] + '|' + w[1])).forEach(w => addWire(w, false));
     view(slot > 3 ? 'far' : L.parts && L.parts.some(p => p === 'srv' || p === 'mot') ? 'wide' : 'iso');
   }
@@ -296,7 +311,9 @@ window.ArdBench = function (host, opt) {
     ray.setFromCamera(mouse, cam);
     const tp = ray.intersectObjects(trayPick)[0]; if (tp) { opt.onPlace && opt.onPlace(tp.object.userData.place); return; }
     const hit = ray.intersectObjects(pickables)[0]; if (!hit) return;
-    act = { kind: hit.object.userData.act, id: hit.object.userData.id, y: e.clientY, v: inputs.knob[hit.object.userData.id] };
+    const kind = hit.object.userData.act;
+    if (kind === 'lamp' || kind === 'hand') { setEnv(kind, !env[kind]); return; }
+    act = { kind, id: hit.object.userData.id, y: e.clientY, v: kind === 'wall' ? inputs.dist : inputs.knob[hit.object.userData.id] };
     ctl.enabled = false; renderer.domElement.setPointerCapture(e.pointerId);
     if (act.kind === 'btn') setInput('btn', true);
   });
@@ -307,6 +324,7 @@ window.ArdBench = function (host, opt) {
       return;
     }
     if (act.kind === 'pot') setInput(act.id, Math.max(0, Math.min(1, act.v + (act.y - e.clientY) / 160)));
+    if (act.kind === 'wall') setInput('dist', Math.round(Math.max(3, Math.min(200, act.v + (act.y - e.clientY) * 0.9))));
   });
   const release = () => { if (!act) return; if (act.kind === 'btn') setInput('btn', false); act = null; ctl.enabled = true; };
   renderer.domElement.addEventListener('pointerup', release); renderer.domElement.addEventListener('pointercancel', release);
@@ -334,7 +352,8 @@ window.ArdBench = function (host, opt) {
       else if (kind === 'btn') { const p = !!inputs.pressed.btn; L.cap.position.y += ((p ? L.y - 0.9 : L.y) - L.cap.position.y) * Math.min(1, dt * 25); L.cap.material.emissiveIntensity = p ? 0.6 : 0; }
       else if (kind === 'buz') { const on = running && s.on; anyBuzz = anyBuzz || on; L.body.position.x += 0; L.body.scale.setScalar(on ? 1 + Math.sin(t * 90) * 0.012 : 1); L.rings.forEach(r => { const k = (t * 1.6 + r.userData.ph) % 1; r.scale.setScalar(1 + k * 1.6); r.material.opacity = on ? (1 - k) * 0.7 : 0; }); }
       else if (kind === 'pot') L.knob.rotation.y = (0.5 - inputs.knob[id]) * Math.PI * 1.5;
-      else if (kind === 'ldr') { const v = inputs.knob[id]; L.beam.material.opacity = 0.03 + v * 0.3; L.bulb.material.emissiveIntensity = 0.1 + v * 1.6; }
+      else if (kind === 'ldr') { L.beam.material.opacity += ((env.lamp ? 0.26 : 0) - L.beam.material.opacity) * Math.min(1, dt * 12); L.bulb.material.emissiveIntensity = env.lamp ? 1.7 : 0.05;
+        L.hand.visible = env.hand || L.hand.position.y < L.hy + 25; L.hand.position.y += ((env.hand ? L.hy : L.hy + 30) - L.hand.position.y) * Math.min(1, dt * 10); }
       else if (kind === 'sonar') {
         const cm = inputs.dist; if (cm !== L.cm) { L.cm = cm; L.tag.material.map.dispose(); const n = textSprite(Math.round(cm) + ' cm', '#14213D', '#ffffff', 6); L.tag.material = n.material; L.tag.scale.copy(n.scale); }
         L.wall.position.z += ((L.z - 22 - cm * 1.4) - L.wall.position.z) * Math.min(1, dt * 10);
@@ -350,5 +369,7 @@ window.ArdBench = function (host, opt) {
     for (const k in wires) { const g = wires[k]; if (g.userData.drop > 0) { g.userData.drop = Math.max(0, g.userData.drop - dt * 3.2); g.position.y = g.userData.drop * g.userData.drop * 18; } }
   });
 
-  return { setLesson, place, addWire, removeWire, highlight, view, update, inputs, setInput, sound, pinPos };
+  // a picture of the bench for the report: render now, read the canvas in the same frame
+  function photo(w) { renderer.render(scene, cam); const c = renderer.domElement; if (!w || c.width <= w) return c.toDataURL('image/jpeg', 0.88); const k = document.createElement('canvas'); k.width = w; k.height = Math.round(c.height * w / c.width); k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', 0.8); }
+  return { env, setEnv, snap: photo, setLesson, place, addWire, removeWire, highlight, view, update, inputs, setInput, sound, pinPos };
 };

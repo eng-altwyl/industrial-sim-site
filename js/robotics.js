@@ -174,6 +174,28 @@
   $('#rbRun').onclick = () => { if (bench.running) { bench.stop(); runLabel(false); msg('أُوقف.'); return; } runCode(); };
   $('#rbAuto').onclick = () => { bench.autoWire(); runLabel(false); };
   $('#rbClear').onclick = () => { bench.clear(); runLabel(false); };
+  // save and reopen builds; print a report (circuit picture, parts, wiring, code) with js/ard-mentor.js
+  const BK = 'bench-projects', saved = () => { try { return JSON.parse(localStorage.getItem(BK)) || []; } catch { return []; } };
+  function drawSaved() { $('#rbLoad').innerHTML = '<option value="">مشاريعي المحفوظة</option>' + saved().map(p => `<option value="${p.id}">${esc(p.name)} · ${new Date(p.at).toLocaleDateString('ar')}</option>`).join(''); }
+  drawSaved();
+  $('#rbSave').onclick = () => {
+    const m = bench.mission, name = (m ? m.title : 'بناء حر') + ' · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+    const L = [{ id: Date.now(), name, at: Date.now(), code: ed.value, ...bench.snapshot() }, ...saved()].slice(0, 15);
+    try { localStorage.setItem(BK, JSON.stringify(L)); msg('حُفظ المشروع «' + name + '» في هذا المتصفح. تفتحه من «مشاريعي المحفوظة».', 'ok'); } catch { msg('مساحة الحفظ ممتلئة.', 'bad'); }
+    drawSaved();
+  };
+  $('#rbLoad').onchange = e => {
+    const o = saved().find(p => p.id === +e.target.value); e.target.value = ''; if (!o) return;
+    setMission(o.m || 'free'); bench.restore(o, M.find(x => x.id === o.m)); setCode(o.code || ''); runLabel(false);
+  };
+  $('#rbPrint').onclick = () => {
+    const m = bench.mission, sh = bench.sheet(), n = {}; sh.parts.forEach(x => (n[x] = (n[x] || 0) + 1));
+    const r = bench.missing();
+    window.ArdMentor.print({ title: m ? m.title : 'بناء حر', sub: 'المختبر الحر · مختبر الروبوتات', who: localStorage.getItem('ard-who') || localStorage.getItem('site-user') || '', base: location.href.split('#')[0],
+      svg: sh.svg, parts: [['Arduino Uno', 1, ''], ...Object.entries(n).map(([k, v]) => [k, v, '']), ['أسلاك توصيل', sh.wires.length, '']], wires: sh.wires,
+      circuit: m ? [{ name: 'لماذا نوصّلها هكذا', lines: [m.why] }, { name: 'خطوات التوصيل', lines: m.steps }] : [],
+      code: ed.value, result: m ? { ok: !r.length, text: r.length ? 'توصيلات ناقصة: ' + r.join('، ') : 'التوصيل مكتمل كما تطلب المهمة.' } : null });
+  };
   function tab(t) { $$('#rbTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#rbSteps').hidden = t !== 'steps'; $('#rbCodeBox').hidden = t !== 'code'; $('#rbSerialBox').hidden = t !== 'serial'; }
   $('#rbSerialClear').onclick = () => { serialFrom = serialLen; $('#rbSerial').textContent = ''; };
   document.addEventListener('click', e => { if (e.target.closest('a[href="#compare"]')) $('#compare').open = true; });
@@ -230,7 +252,7 @@
   };
   // The assistant watches the editor too: a compile error or a crash shows up in its bubble with think / hint / fix.
   (window.COACH ||= []).push(() => {
-    if (!ed.isConnected || ed.value === origCode) return [];
+    if (!ed.isConnected || ed.closest('.rx-sec').hidden || ed.value === origCode) return [];
     const L = lastLint.length ? lastLint : [];
     return [...L.slice(0, 1).map(x => ({ id: 'code-' + x.line + x.msg.length, title: `خطأ في كودك (سطر ${x.line})`, think: `اقرأ السطر ${x.line} ببطء: هل هو أمر كامل كما يفهمه Arduino؟`, hint: x.msg, fix: x.hint })),
       ...(lastErr ? [{ id: 'run-' + lastErr.msg.length, title: 'توقف برنامجك أثناء التشغيل', think: 'ما آخر شيء غيّرته قبل أن يتوقف؟ ابدأ منه.', hint: lastErr.msg, fix: lastErr.hint }] : [])];

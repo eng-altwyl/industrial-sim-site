@@ -454,7 +454,7 @@
       </div>
       <div class="rd-report" id="rdReport"></div>
       <details class="rb-acc rd-codeacc" id="rdCodeAcc"><summary><span class="rb-acc-i">${IC.code || ''}</span><span class="rb-acc-t"><b>كود الروبوت</b><small>كُتب لتصميمك وضُبطت أرقامه عليه. عدّله ثم شغّل، والروبوت ينفّذ كودك أنت.</small></span><span class="rb-acc-c"></span></summary>
-        <div class="rb-codebox"><div class="rb-codebar"><span dir="ltr">robot.ino</span><span class="rb-codeacts"><button type="button" class="rb-copy" id="rdRegen">${IC.undo || ''}من التصميم</button><button type="button" class="rb-copy" id="rdCopy">${IC.copy || ''}نسخ</button></span></div>
+        <div class="rb-codebox"><div class="rb-codebar"><span dir="ltr">robot.ino</span><span class="rb-codeacts"><button type="button" class="rb-copy" id="rdRegen">${IC.undo || ''}من التصميم</button><button type="button" class="rb-copy" id="rdCopy">${IC.copy || ''}نسخ</button><button type="button" class="rb-copy" id="rdPrint">اطبع التقرير</button></span></div>
           <div class="rb-ed"><pre class="rb-gut" id="rdGut" aria-hidden="true"></pre><textarea id="rdCode" dir="ltr" spellcheck="false" autocomplete="off" aria-label="كود الروبوت"></textarea></div>
           <div class="rb-codetools"><button type="button" class="btn pri" id="rdRunCode">${IC.play || ''} شغّل كودي</button><button type="button" class="btn" id="rdExplain">${IC.chat || ''} اشرح لي الكود</button><button type="button" class="btn" id="rdReview">${IC.search || ''} راجع كودي</button></div>
           <div class="rb-codemsg" id="rdMsg" aria-live="polite"></div></div>
@@ -568,6 +568,14 @@
     $h('#rdRun').onclick = () => (arena.running ? (arena.stop(), runBtn(false)) : start());
     $h('#rdRunCode').onclick = start;
     $h('#rdReset').onclick = () => { arena.stop(); runBtn(false); arena.setup(d, sceneId()); result = null; hud(arena.stat); };
+    $h('#rdPrint').onclick = () => {
+      if (!root.ArdMentor) return;
+      const was = arena.mode; setMode('blue'); arena.draw(); const img = $h('#rdCanvas').toDataURL('image/png'); if (was !== 'blue') setMode(was);
+      root.ArdMentor.print({ title: d.name || 'روبوتي', sub: 'ورشة تصميم الروبوت · مختبر الروبوتات', who: localStorage.getItem('ard-who') || localStorage.getItem('site-user') || '', img,
+        parts: [[S.ch.name, 1, 'الهيكل'], [S.mo.name, S.ch.motors, 'المحركات'], [S.dr.name, 1, 'مشغّل المحركات'], [S.bd.name, 1, 'المتحكم'], [S.pw.name, 1, 'البطارية'], ...S.X.map(x => [x.name, 1, CAT.sensor.includes(x) ? 'حساس' : 'وحدة'])],
+        facts: [['التقييم', S.score + ' / 100'], ['الوزن', S.g + ' غ'], ['التيار', S.mA + ' mA'], ['البطارية', S.life + ' دقيقة'], ['السرعة', S.speed + ' سم/ث'], ['التكلفة', S.$ + ' $'], ['السلوك', S.be.name], ['الأرجل', S.pins + ' / ' + S.bd.pins]],
+        circuit: [{ name: 'ملاحظات المهندس على التصميم', lines: S.W.map(w => w.t) }], code: ed.value });
+    };
     $h('#rdRegen').onclick = () => { sync(true); msg([{ kind: 'ok', msg: 'أُعيد كتابة الكود من التصميم.' }]); };
     $h('#rdCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(ed.value).then(() => msg([{ kind: 'ok', msg: 'نُسخ الكود. الصقه في Arduino IDE.' }]));
     ed.addEventListener('input', () => { edited = true; gutter(); });
@@ -591,7 +599,7 @@
         <p class="muted"><b>فكّر كمهندس:</b> غيّر جزءاً واحداً فقط ثم راقب أي الأرقام تغيّر. هكذا تفهم العلاقة بين القطع.</p>`);
     };
     document.addEventListener('click', e => { const b = e.target.closest('[data-rd-fix]'); if (b && S.W[+b.dataset.rdFix] && S.W[+b.dataset.rdFix].fix) { apply(S.W[+b.dataset.rdFix].fix); b.textContent = '✓ طُبّق'; b.disabled = true; } });
-    (window.COACH ||= []).push(() => (host.isConnected ? S.W.filter(w => w.k === 'bug').slice(0, 1).map(w => ({ id: 'design-' + w.t.length, title: 'مشكلة في تصميم الروبوت', think: 'قبل أن تشتري القطع: هل كل جزء يستطيع أن يخدم الآخر؟ فكّر في الطاقة والأرجل والوزن.', hint: w.t, fix: 'اضغط «طبّق الحل» بجانب الملاحظة في التقرير، وراقب التقييم يرتفع.' })) : []));
+    (window.COACH ||= []).push(() => (host.isConnected && !(host.closest('.rx-sec') || {}).hidden ? S.W.filter(w => w.k === 'bug').slice(0, 1).map(w => ({ id: 'design-' + w.t.length, title: 'مشكلة في تصميم الروبوت', think: 'قبل أن تشتري القطع: هل كل جزء يستطيع أن يخدم الآخر؟ فكّر في الطاقة والأرجل والوزن.', hint: w.t, fix: 'اضغط «طبّق الحل» بجانب الملاحظة في التقرير، وراقب التقييم يرتفع.' })) : []));
     if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(x => { if (!x.isIntersecting && arena.running) { arena.stop(); runBtn(false); } })).observe($h('#rdCanvas'));
     sync(false); setMode(STEPS[d.step].k === 'test' ? 'arena' : 'blue');
     return { spec: () => S, apply, start };

@@ -5,7 +5,7 @@
 <title>مختبر الروبوتات: دورة Arduino ثلاثية الأبعاد — مختبر التحكم الصناعي</title>
 <meta name="description" content="دورة Arduino من الصفر إلى المشروع النهائي في 18 درساً متدرجاً، على محاكاة ثلاثية الأبعاد: وصّل الأسلاك، اكتب الكود، وشاهد اللمبات والسيرفو والمحرك تعمل. ثم صمّم روبوتك واختبره.">
 <link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
-<link rel="stylesheet" href="css/style.css?v=2911">
+<link rel="stylesheet" href="css/style.css?v=2914">
 </head>
 <body style="--page:1600px">
 <script src="js/common.js?v=2808"></script>
@@ -41,6 +41,7 @@
           <button type="button" role="tab" data-t="wire"><span>2</span>ركّب ووصّل</button>
           <button type="button" role="tab" data-t="code"><span>3</span>اكتب وشغّل</button>
           <button type="button" role="tab" data-t="serial"><span>4</span>الشاشة التسلسلية</button>
+          <button type="button" role="tab" data-t="mentor" class="ac-mentortab"><span>5</span>المساعد</button>
         </div>
         <div class="ac-pane" id="acIdea" data-t="idea"></div>
         <div class="ac-pane" id="acWire" data-t="wire"></div>
@@ -57,6 +58,22 @@
             <button type="button" class="btn ac-quiet" id="acSolve">الحل</button>
           </div>
           <div class="ac-result" id="acResult" aria-live="polite"></div>
+        </div>
+        <div class="ac-pane" id="acMentor" data-t="mentor">
+          <p class="ac-small">أراقب كل ما تفعله في هذا الدرس: القطع والأسلاك والكود والتشغيل والتحقق. اسألني متى شئت.</p>
+          <div class="ac-mbtns">
+            <button type="button" class="btn pri" data-m="help">ساعدني أحل المشكلة</button>
+            <button type="button" class="btn" data-m="code">اشرح كودي: ماذا ولماذا ومتى</button>
+            <button type="button" class="btn" data-m="circuit">اشرح التركيب</button>
+            <button type="button" class="btn" data-m="log">ماذا فعلت حتى الآن؟</button>
+          </div>
+          <div class="ac-mout" id="acMentorOut" aria-live="polite"></div>
+          <div class="ac-proj">
+            <h4>مشروعك وتقريره</h4>
+            <div class="ac-projrow"><label>اسم المتدرب<input id="acWho" maxlength="40" autocomplete="name"></label><label>اسم المشروع<input id="acProjName" maxlength="40"></label></div>
+            <div class="ac-mbtns"><button type="button" class="btn pri" data-m="save">احفظ المشروع</button><button type="button" class="btn" data-m="print">اطبع التقرير</button><button type="button" class="btn ac-quiet" data-m="ino">نزّل الكود ‎.ino</button></div>
+            <div id="acProjects"></div>
+          </div>
         </div>
         <div class="ac-pane" id="acSerial" data-t="serial">
           <pre class="ac-mon" id="acMon" dir="ltr"></pre>
@@ -113,6 +130,9 @@
           <button class="btn pri" type="button" id="rbRun"><i data-ic="play"></i> تشغيل</button>
           <button class="btn" type="button" id="rbAuto">وصّلها لي</button>
           <button class="btn" type="button" id="rbClear">أزل الأسلاك</button>
+          <button class="btn" type="button" id="rbSave">احفظ المشروع</button>
+          <button class="btn" type="button" id="rbPrint">اطبع التقرير</button>
+          <select id="rbLoad" aria-label="افتح مشروعاً محفوظاً"><option value="">مشاريعي المحفوظة</option></select>
           <span id="rbFree" class="row" hidden>
             <select id="rbFreeAdd" aria-label="أضف قطعة"><option value="">+ أضف قطعة</option><option value="led">لمبة LED</option><option value="res">مقاومة 220 Ω</option><option value="btn">زر ضغاط</option><option value="pot">مقاومة متغيرة</option><option value="buz">جرس</option><option value="servo">سيرفو</option><option value="sonar">حساس مسافة</option><option value="motor">محرك + L298N</option></select>
             <label>البرنامج <select id="rbFreeProg"></select></label>
@@ -140,14 +160,15 @@
 <script src="vendor/three/OrbitControls.js?v=2663"></script>
 <script src="js/robo-data.js?v=8"></script>
 <script src="js/robo-sim.js?v=6"></script>
-<script src="js/robo-code.js?v=3"></script>
+<script src="js/robo-code.js?v=4"></script>
 <script src="js/robo-guide.js?v=1"></script>
-<script src="js/robo-design.js?v=8"></script>
+<script src="js/robo-design.js?v=9"></script>
 <script src="js/robo-3d.js?v=10"></script>
-<script src="js/robo-bench.js?v=6"></script>
-<script src="js/robotics.js?v=13"></script>
-<script src="js/ard-course.js?v=1"></script>
-<script src="js/ard-3d.js?v=9"></script>
-<script src="js/ard-academy.js?v=3"></script>
+<script src="js/robo-bench.js?v=7"></script>
+<script src="js/robotics.js?v=14"></script>
+<script src="js/ard-course.js?v=2"></script>
+<script src="js/ard-3d.js?v=11"></script>
+<script src="js/ard-mentor.js?v=2"></script>
+<script src="js/ard-academy.js?v=5"></script>
 </body>
 </html>
