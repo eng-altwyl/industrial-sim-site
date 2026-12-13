@@ -50,6 +50,14 @@
   const WHERE = { '': 'خارج الدوال (أعلى البرنامج): يُقرأ مرة قبل كل شيء ويراه البرنامج كله.', setup: 'داخل setup(): يُنفَّذ مرة واحدة عند تشغيل اللوحة.', loop: 'داخل loop(): يُنفَّذ في كل دورة، مرات كثيرة في الثانية ما لم يوقفه delay.' };
 
   // every line: what it does, why it is there, when you need it, where it runs, and whether this lesson added it
+  // lines RoboCode.explain leaves without words
+  function more(raw) {
+    const c = raw.replace(/\/\/.*$/, '').trim(); let m;
+    if (/^\}?\s*else\b/.test(c)) return 'وإلا: إن لم يتحقق الشرط السابق، ينفّذ Arduino ما بين هذين القوسين بدلاً منه.';
+    if ((m = /^Serial\.print\s*\(\s*"([^"]*)"/.exec(c))) return `يطبع «${m[1]}» على الشاشة التسلسلية ويبقى على السطر نفسه، فيأتي الرقم بعده مباشرة.`;
+    if ((m = /^(long|int|float|bool)\s+(\w+)\s*\(/.exec(c))) return `بداية دالة ${m[2]}() تحسب قيمة من نوع ${m[1]} وتعيدها لمن استدعاها بـ return.`;
+    return 'سطر من الكود.';
+  }
   function explainCode(src, fresh) {
     const what = {}; (Code ? Code.explain(src) : []).forEach(x => (what[x.line] = x.text));
     const out = []; let fn = '', depth = 0;
@@ -63,7 +71,7 @@
       const com = /\/\/\s*(.+)$/.exec(raw);
       let w = null, m = null; for (const r of WHY) if ((m = r[0].exec(c))) { w = r; break; }
       const text = what[i + 1] || (w && w[3] ? w[3](m) : '');
-      out.push({ line: i + 1, code: raw.trim(), what: text || 'سطر من الكود.', why: w ? w[1] : '', when: w ? w[2] : '', where, note: com ? com[1] : '', fresh: !!(fresh && fresh.has(i)) });
+      out.push({ line: i + 1, code: raw.trim(), what: text || more(raw), why: w ? w[1] : '', when: w ? w[2] : '', where, note: com ? com[1] : '', fresh: !!(fresh && fresh.has(i)) });
     });
     return out;
   }
@@ -125,7 +133,7 @@
     auto: x => `استعمل «${x.what}»`, edit: x => `عدّل الكود: ${x.what}`, compile: x => `خطأ كتابة في السطر ${x.line}: ${x.msg}`, run: x => (x.miss ? `شغّل البرنامج وما زالت ${x.miss} أسلاك ناقصة` : 'شغّل البرنامج على اللوحة'),
     stop: () => 'أوقف البرنامج', crash: x => `توقف البرنامج بخطأ: ${x.msg}`, burnt: () => 'احترقت لمبة أثناء التشغيل', 'check-ok': x => `نجح التحقق: ${x.msg}`, 'check-bad': x => `فشل التحقق: ${x.msg}`, 'check-wait': x => `حاول التحقق قبل أن يكمل: ${x.what}`,
     hint: x => `طلب التلميح ${x.n}`, explain: () => 'طلب شرح الكود', review: () => 'طلب مراجعة الكود', solve: () => 'كشف الحل', reset: () => 'أعاد كود البداية',
-    env: x => x.what, gline: x => `كتب بنفسه سطراً صحيحاً: ${x.code}`, gpeek: x => `طلب من المساعد ${x.full ? 'السطر كاملاً' : 'شكل السطر'}: ${x.what}`, ginsert: x => `أدخل المساعد السطر: ${x.code}`, gmode: x => `انتقل إلى «${x.mode}»`, serial: x => `أرسل «${x.text}» عبر الشاشة التسلسلية`, press: x => `ضغط الزر ${x.n} مرة`, knob: x => `غيّر ${x.name} إلى ${x.v}`, help: () => 'طلب المساعدة في حل المشكلة', save: x => `حفظ المشروع «${x.name}»`, print: () => 'طبع تقرير المشروع', circuit: () => 'طلب شرح التركيب',
+    env: x => x.what, 'plan-io': x => (x.shown ? 'طلب إجابة جدول المدخلات والمخرجات' : x.ok ? 'حدّد المدخلات والمخرجات صحيحاً' : `أخطأ في ${x.wrong} من صفوف المدخلات والمخرجات`), 'plan-order': x => (x.ok ? 'رتّب خطوات البرنامج بالكلام صحيحاً' : 'اختار خطوة في غير ترتيبها'), gline: x => `كتب بنفسه سطراً صحيحاً: ${x.code}`, gpeek: x => `طلب من المساعد ${x.full ? 'السطر كاملاً' : 'شكل السطر'}: ${x.what}`, ginsert: x => `أدخل المساعد السطر: ${x.code}`, gmode: x => `انتقل إلى «${x.mode}»`, serial: x => `أرسل «${x.text}» عبر الشاشة التسلسلية`, press: x => `ضغط الزر ${x.n} مرة`, knob: x => `غيّر ${x.name} إلى ${x.v}`, help: () => 'طلب المساعدة في حل المشكلة', save: x => `حفظ المشروع «${x.name}»`, print: () => 'طبع تقرير المشروع', circuit: () => 'طلب شرح التركيب',
   };
   const logText = e => (LOG[e.k] ? LOG[e.k](e.x || {}) : e.k);
   function summary(log, now) {

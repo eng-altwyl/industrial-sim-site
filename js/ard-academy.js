@@ -34,7 +34,7 @@
   const unplaced = () => L().parts.filter(id => !cur.placed.has(id));
   // ---------------------------------------------------------------- the watcher: every action goes into the lesson's log
   const MT = window.ArdMentor;
-  const TABS = { idea: 'افهم الفكرة', wire: 'ركّب ووصّل', code: 'اكتب وشغّل', serial: 'الشاشة التسلسلية', mentor: 'المساعد' };
+  const TABS = { idea: 'افهم الفكرة', plan: 'خطّط قبل الكود', wire: 'ركّب ووصّل', code: 'اكتب وشغّل', serial: 'الشاشة التسلسلية', mentor: 'المساعد' };
   function note(k, x, merge) {
     const id = L().id, log = (S.log[id] ||= []), last = log[log.length - 1];
     if (merge && last && last.k === k && (k !== 'knob' || last.x.name === x.name)) { last.x = x; last.t = Date.now(); }
@@ -94,12 +94,78 @@
       <div class="ac-task"><h4>مهمتك في هذا الدرس</h4><ol>${l.task.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>
       <div class="ac-think"><h4>فكّر خارج الصندوق</h4><p>${esc(l.think)}</p></div>
       <div class="ac-quiz" id="acQuiz"><h4>سؤال سريع</h4><p>${esc(l.quiz.q)}</p><div class="ac-opts">${l.quiz.a.map((a, k) => `<button type="button" data-q="${k}">${esc(a)}</button>`).join('')}</div><p class="ac-qwhy" hidden></p></div>
-      <div class="ac-next"><button type="button" class="btn pri" data-tab="wire">التالي: ركّب القطع ووصّلها</button></div>`;
+      <div class="ac-next"><button type="button" class="btn pri" data-tab="plan">التالي: خطّط قبل أن تكتب أي سطر</button></div>`;
   }
   $('#acIdea').onclick = e => {
     const q = e.target.closest('[data-q]');
     if (q) { const l = L(), right = +q.dataset.q === l.quiz.c; $$('#acQuiz [data-q]').forEach(b => b.classList.toggle('ok', right && b === q)); q.classList.toggle('bad', !right); const w = $('#acQuiz .ac-qwhy'); w.hidden = false; w.textContent = (right ? 'صحيح. ' : 'ليس تماماً. ') + l.quiz.why; window.SFX && SFX.play(right ? 'relay' : 'trip'); note('quiz', { ok: right, a: l.quiz.a[+q.dataset.q] }); }
     const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab);
+  };
+
+  // ---------------------------------------------------------------- 1b · plan before the code (js/ard-plan.js)
+  // An engineer never starts with code. First: what is asked, what comes in, what goes out, then the steps in words,
+  // then which part of the program each line belongs to. The trainee fills the table and orders the steps himself.
+  const PL = window.ArdPlan; S.plan ||= {};
+  const BASICS = [
+    ['الرجل (Pin)', 'نقطة توصيل على حافة اللوحة لها رقم. الأرجل 0 إلى 13 رقمية، وA0 إلى A5 تناظرية. كل قطعة تُوصل برجل، والكود يخاطبها برقمها.'],
+    ['المدخل والمخرج', 'المدخل يُدخل معلومة إلى Arduino (زر، حساس). المخرج يتلقى أمراً من Arduino (لمبة، جرس، محرك). أول سؤال قبل أي كود: ما مدخلاتي وما مخرجاتي؟'],
+    ['رقمي وتناظري وPWM', 'الرقمي قيمتان فقط: HIGH أو LOW. التناظري رقم من 0 إلى 1023 يقرأ جهداً متدرجاً. وPWM يكتب رقماً من 0 إلى 255 فيتدرج السطوع أو السرعة.'],
+    ['pinMode', 'كل رجل تبدأ مدخلاً. pinMode تخبر Arduino اتجاهها: OUTPUT لتعطي جهداً، INPUT أو INPUT_PULLUP لتقرأ.'],
+    ['setup() وloop()', 'setup تعمل مرة واحدة عند التشغيل: فيها التجهيز. loop تتكرر بلا توقف: فيها العمل. وكل برنامج Arduino فيه الاثنتان.'],
+    ['المتغير والثابت', 'اسم لقيمة: int led = 9; تجعلك تكتب led بدل 9. وconst يمنع تغيير القيمة أثناء التشغيل، مثل حد الظلام.'],
+    ['قواعد الكتابة', 'كل أمر ينتهي بـ ; والأقواس { } تحيط بجسم الدالة أو الشرط، وما بعد // تعليق للبشر لا يقرؤه Arduino. والحروف الكبيرة والصغيرة مختلفة: HIGH ليست high.'],
+  ];
+  const planOf = () => (cur.planId === L().id ? cur.plan : ((cur.planId = L().id), (cur.plan = PL.make(C, L(), MT))));
+  function drawPlan() {
+    const l = L(), p = planOf(), st = S.plan[l.id] || {}, pins = [...new Set([...p.io.map(r => r.pin), '13', '2', 'A0'])].sort((a, b) => (a[0] === 'A') - (b[0] === 'A') || parseInt(a.replace('A', '')) - parseInt(b.replace('A', '')) || a.localeCompare(b));
+    const sigs = [...new Set([...p.io.map(r => r.signal), 'digital', 'analog', 'pwm'])];
+    const sel = (k, f, opts) => `<select data-io="${k}" data-f="${f}" aria-label="${esc(p.io[k].name)}"><option value="">اختر</option>${opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`;
+    const order = PL.shuffle(p.steps, l.id.length * 31 + cur.i);
+    $('#acPlan').innerHTML = `
+      <details class="ac-basics" ${cur.i < 3 ? 'open' : ''}><summary>قبل أن تبدأ: أساسيات لا يُستغنى عنها (اقرأها إن كنت جديداً)</summary><div class="ac-bgrid">${BASICS.map(([t, d]) => `<div><b>${esc(t)}</b><p>${ltr(d)}</p></div>`).join('')}</div></details>
+      <section class="ac-pstep"><h4><span>1</span>ما المطلوب؟</h4><p class="ac-goal">${esc(p.goal)}</p><p class="ac-small">قلها بكلماتك قبل أن تكمل: ماذا سيحدث في العالم الحقيقي؟ ما الذي يتغير، وما الذي يسبب التغيير؟ الجواب يكشف لك المدخلات والمخرجات.</p></section>
+      <section class="ac-pstep"><h4><span>2</span>حدّد المدخلات والمخرجات</h4><p class="ac-small">لكل قطعة: هل تُدخل معلومة إلى Arduino أم تتلقى منه أمراً؟ وما نوع إشارتها؟ وعلى أي رجل؟ املأ الجدول ثم تحقق.</p>
+        <div class="ac-iowrap"><table class="ac-io"><thead><tr><th>القطعة</th><th>مدخل أم مخرج؟</th><th>نوع الإشارة</th><th>الرجل</th></tr></thead><tbody>${p.io.map((r, k) => `<tr data-row="${k}"><th>${esc(r.name)}</th><td>${sel(k, 'role', [['in', 'مدخل'], ['out', 'مخرج']])}</td><td>${sel(k, 'signal', sigs.map(s => [s, PL.SIG[s][0]]))}</td><td>${sel(k, 'pin', pins.map(x => [x, x]))}</td></tr>`).join('')}</tbody></table></div>
+        <div class="ac-prow"><button type="button" class="btn pri" data-p="io">تحقق من جدولي</button><button type="button" class="btn ac-quiet" data-p="io-show">أرني الإجابة</button></div><div id="acIoOut" aria-live="polite"></div></section>
+      <section class="ac-pstep"><h4><span>3</span>فكّر بالخطوات قبل الكود</h4><p class="ac-small">هذا ما يفعله loop() في كل دورة. اضغط الخطوات بالترتيب الصحيح: من أول ما يحدث إلى آخره. المهندس يرتّب الفكرة بالكلام أولاً، ثم يترجمها إلى كود.</p>
+        <ol class="ac-order" id="acOrderDone"></ol><div class="ac-chips">${order.map(([s, k]) => `<button type="button" data-o="${k}">${ltr(s.lines.map(x => x.what || x.code).join(' ثم ').slice(0, 140))}</button>`).join('')}</div><p id="acOrderOut" class="ac-small" aria-live="polite"></p></section>
+      <section class="ac-pstep"><h4><span>4</span>قسّم الكود إلى مراحل</h4><p class="ac-small">كل برنامج Arduino يُبنى بالترتيب نفسه. هذا ما يدخل في كل مرحلة من برنامج هذا الدرس، ولماذا. اقرأ ما يفعله كل سطر قبل أن ترى الكود.</p>
+        ${p.stages.map(s => `<div class="ac-stage k-${s.key.split(':')[0]}"><b>${esc(s.title)}</b><p>${ltr(s.purpose)}</p><ol>${s.lines.map(x => `<li>${x.what ? ltr(x.what) : '<code dir="ltr">' + esc(x.code) + '</code>'}</li>`).join('')}</ol><details><summary>أرني أسطر هذه المرحلة</summary><pre dir="ltr">${esc(s.lines.map(x => x.code).join('\n'))}</pre></details></div>`).join('')}</section>
+      <div class="ac-next"><span class="ac-small">${st.io && st.order ? 'خطتك جاهزة: تعرف ماذا يدخل وماذا يخرج وبأي ترتيب.' : 'أكمل الجدول والترتيب: هكذا تبدأ أي مشروع حقيقي.'}</span><button type="button" class="btn pri" data-tab="wire">التالي: ركّب القطع ووصّلها</button></div>`;
+    cur.orderAt = 0; if (st.order) finishOrder(order, true);
+    if (st.io) showIO(true);
+  }
+  function showIO(reveal) {
+    const p = planOf();
+    p.io.forEach((r, k) => { [['role', r.role], ['signal', r.signal], ['pin', r.pin]].forEach(([f, v]) => { const s = $(`#acPlan [data-io="${k}"][data-f="${f}"]`); if (reveal) s.value = v; s.className = 'ok'; }); });
+    $('#acIoOut').innerHTML = `<div class="ac-iocards">${p.io.map(r => `<div><b>${esc(r.name)}</b> <em>${PL.ROLE[r.role]} · ${PL.SIG[r.signal][0]} · الرجل ${esc(r.pin)}</em>
+      <p>اسمه في الكود: <code dir="ltr">${esc(r.v)}</code>${r.setup ? ` · تجهيزه في setup: <code dir="ltr">${esc(r.setup)}</code>` : ' · لا يحتاج سطر تجهيز'}</p><p>نستعمله بـ <code dir="ltr">${esc(r.use)}</code> · قيمه: ${esc(r.range)}</p><p class="ac-small">${ltr(r.note)}</p></div>`).join('')}</div>`;
+  }
+  function finishOrder(order, quiet) {
+    $('#acOrderDone').innerHTML = order.slice().sort((a, b) => a[1] - b[1]).map(([s]) => `<li><i>${s.verb}</i>${ltr(s.lines.map(x => x.what || x.code).join(' ثم '))}</li>`).join('');
+    $$('#acPlan [data-o]').forEach(b => (b.hidden = true)); $('#acOrderOut').textContent = quiet ? '' : 'ترتيب صحيح. لاحظ النمط: اقرأ، ثم قرّر، ثم نفّذ. هذا هيكل كل برنامج تحكم تقريباً.';
+  }
+  $('#acPlan').onclick = e => {
+    const l = L(), p = planOf(), b = e.target.closest('[data-p],[data-o],[data-tab]'); if (!b) return;
+    if (b.dataset.tab) return tab(b.dataset.tab);
+    if (b.dataset.p === 'io' || b.dataset.p === 'io-show') {
+      if (b.dataset.p === 'io-show') { note('plan-io', { ok: false, shown: true }); S.plan[l.id] = { ...(S.plan[l.id] || {}), io: true }; save(); return showIO(true); }
+      const ans = p.io.map((_, k) => ({ role: $(`#acPlan [data-io="${k}"][data-f=role]`).value, signal: $(`#acPlan [data-io="${k}"][data-f=signal]`).value, pin: $(`#acPlan [data-io="${k}"][data-f=pin]`).value }));
+      const R = PL.checkIO(p, ans), wrong = R.filter(x => !x.ok).length;
+      R.forEach((x, k) => ['role', 'signal', 'pin'].forEach(f => ($(`#acPlan [data-io="${k}"][data-f="${f}"]`).className = x[f] ? 'ok' : 'bad')));
+      note('plan-io', { ok: !wrong, wrong });
+      if (!wrong) { S.plan[l.id] = { ...(S.plan[l.id] || {}), io: true }; save(); window.SFX && SFX.play('relay'); showIO(false); return; }
+      $('#acIoOut').innerHTML = `<div class="ac-iobad"><b>${wrong === 1 ? 'خانة تحتاج مراجعة' : wrong + ' صفوف تحتاج مراجعة'}.</b> الخانات الحمراء خطأ. فكّر فيها ثم تحقق ثانية:<ul>${R.flatMap((x, k) => x.ok ? [] : [`<li>${ltr(x.why[0])}</li>`]).join('')}</ul></div>`;
+      return;
+    }
+    if (b.dataset.o !== undefined) {
+      const order = PL.shuffle(p.steps, l.id.length * 31 + cur.i), want = p.steps[cur.orderAt || 0], got = p.steps[+b.dataset.o];
+      const same = (x, y) => x.lines.map(z => z.code).join() === y.lines.map(z => z.code).join();
+      if (same(want, got)) {
+        b.hidden = true; cur.orderAt = (cur.orderAt || 0) + 1; $('#acOrderDone').insertAdjacentHTML('beforeend', `<li><i>${got.verb}</i>${ltr(got.lines.map(x => x.what || x.code).join(' ثم '))}</li>`); $('#acOrderOut').textContent = '';
+        if (cur.orderAt >= p.steps.length) { S.plan[l.id] = { ...(S.plan[l.id] || {}), order: true }; save(); note('plan-order', { ok: true }); finishOrder(order); window.SFX && SFX.play('relay'); }
+      } else { note('plan-order', { ok: false }); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('#acOrderOut').textContent = `ليس الآن. ماذا يحتاج البرنامج أن يفعل ${cur.orderAt ? 'بعد «' + (p.steps[cur.orderAt - 1].lines[0].what || '').slice(0, 50) + '»' : 'أولاً في كل دورة'}؟ ${want.kind === 'read' ? 'تلميح: لا يمكن أن تقرر قبل أن تعرف: ابدأ بالقراءة.' : want.kind === 'decide' ? 'تلميح: الآن عندك المعلومة، فما القرار؟' : ''}`; }
+    }
   };
 
   // ---------------------------------------------------------------- 2 · wiring
@@ -308,7 +374,7 @@
     cur.wired = new Set([...carried, ...(S.wired[l.id] || [])].filter(k => ready(C.bench(l).wires.find(w => jkey(w) === k) || ['', ''])));
     bench.setLesson(l, cur.wired, cur.placed);
     setCode(S.gm[l.id] ? S.code[l.id] ?? codeFor(l, S.gm[l.id]) : l.solution);
-    result('', ''); drawMap(); drawHead(); drawIdea(); drawWire(); drawInputs(); pins(null); runBtn();
+    result('', ''); drawMap(); drawHead(); drawIdea(); drawPlan(); drawWire(); drawInputs(); pins(null); runBtn();
     $$('.ac-views button:not([data-v=sound])').forEach(x => x.classList.toggle('on', x.dataset.v === 'iso'));
     tab(S.done[l.id] ? 'code' : 'idea', true); cur.lastCheck = null; cur.lastBurnt = false; cur.mview = ''; $('#acMentorOut').innerHTML = ''; note('open', { title: l.title });
     if (scroll) $('#acHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
