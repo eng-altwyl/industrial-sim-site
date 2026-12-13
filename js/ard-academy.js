@@ -157,16 +157,16 @@
   let errLine = 0;
   function gutter() {
     const lines = ed.value.split('\n'), fresh = new Set(C.newLines(cur.i, ed.value));
-    $('#acGut').innerHTML = lines.map((_, k) => `<span class="${fresh.has(k) ? 'n' : ''}${errLine === k + 1 ? ' e' : ''}">${k + 1}</span>`).join('\n');
+    $('#acGut').innerHTML = lines.map((_, k) => `<span class="${fresh.has(k) ? 'n' : ''}${errLine === k + 1 ? ' e' : ''}${cur.gAt === k ? ' at' : ''}">${k + 1}</span>`).join('\n');
     $('#acGut').scrollTop = ed.scrollTop;
   }
   let saveT = 0;
-  ed.addEventListener('input', () => { errLine = 0; gutter(); clearTimeout(saveT); saveT = setTimeout(() => { S.code[L().id] = ed.value; save(); }, 400); clearTimeout(editT); editT = setTimeout(logEdit, 2500); });
+  ed.addEventListener('input', () => { errLine = 0; clearTimeout(cur.gT); cur.gT = setTimeout(() => drawGuide(true), 220); gutter(); clearTimeout(saveT); saveT = setTimeout(() => { S.code[L().id] = ed.value; save(); }, 400); clearTimeout(editT); editT = setTimeout(logEdit, 2500); });
   function logEdit() { clearTimeout(editT); const d = MT.diffText(lastLogged, ed.value); if (d) { lastLogged = ed.value; note('edit', { what: d }); } }
   ed.addEventListener('scroll', () => ($('#acGut').scrollTop = ed.scrollTop));
   ed.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const p = ed.selectionStart; ed.setRangeText('  ', p, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); } });
   function result(kind, html) { $('#acResult').className = 'ac-result ' + kind; $('#acResult').innerHTML = html; }
-  function setCode(src) { ed.value = src; errLine = 0; gutter(); lastLogged = src; }
+  function setCode(src) { ed.value = src; errLine = 0; lastLogged = src; if (cur.gReady) { cur.gDone = -1; cur.glevel = 0; drawGuide(false); } gutter(); }
 
   function runBtn() { $('#acRun').innerHTML = cur.mach ? (IC.stop || '') + ' أوقف' : (IC.play || '') + ' شغّل على اللوحة'; }
   function stop() { cur.mach = null; bench.update(null, false); runBtn(); pins(null); }
@@ -199,6 +199,7 @@
   requestAnimationFrame(loop);
 
   $('#acCheck').onclick = () => {
+    if (gm() === 'full') { result('tip', '<b>هذا الكود الكامل، فهو يعمل طبعاً.</b><p>لتنجز الدرس: اضغط «ابدأ الاختبار»، فأحذف الأسطر الجديدة وتكتشف أنت ما ينقص وتكتبه.</p><button type="button" class="btn pri" data-g="test">ابدأ الاختبار</button>'); return; }
     const miss = missing(), wait = unplaced();
     logEdit();
     if (wait.length) { note('check-wait', { what: 'قطع في الصندوق' }); result('warn', `<b>ركّب القطع أولاً.</b><p>ما زالت في الصندوق: ${wait.map(id => esc(C.PARTS[id].name)).join('، ')}.</p><button type="button" class="btn" data-tab="wire">افتح «ركّب ووصّل»</button>`); return; }
@@ -225,12 +226,12 @@
     note('review'); const rv = Code.review(ed.value), lab = { bug: 'خطأ', warn: 'انتبه', tip: 'نصيحة', ok: 'سليم' };
     result(rv.some(x => x.kind === 'bug') ? 'bad' : 'tip', `<b>مراجعة المساعد</b><ul class="ac-review">${rv.map(x => `<li class="${x.kind}"><i>${lab[x.kind]}</i>${esc(x.text)}</li>`).join('')}</ul>`);
   };
-  $('#acReset').onclick = () => { note('reset'); setCode(L().starter); S.code[L().id] = L().starter; save(); result('', ''); };
+  $('#acReset').onclick = () => { note('reset'); setCode(codeFor(L(), gm())); S.code[L().id] = ed.value; save(); result('', ''); };
   $('#acSolve').onclick = () => {
     if (!cur.solveArmed) { cur.solveArmed = true; $('#acSolve').textContent = 'متأكد؟ اضغط ثانية'; setTimeout(() => { cur.solveArmed = false; $('#acSolve').textContent = 'الحل'; }, 3000); return; }
     cur.solveArmed = false; $('#acSolve').textContent = 'الحل'; setCode(L().solution); note('solve'); result('tip', '<b>هذا الحل.</b><p>اقرأ الأسطر المعلّمة بالبرتقالي في الهامش: هي الجديد في هذا الدرس. ثم اضغط «تحقق من الحل».</p>');
   };
-  $('#acResult').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab); };
+  $('#acResult').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) tab(t.dataset.tab); const g = e.target.closest('[data-g]'); if (g) setMode(g.dataset.g); };
 
   // ---------------------------------------------------------------- 4 · serial
   $('#acSend').onsubmit = e => { e.preventDefault(); const v = $('#acSendTx').value; if (!v) return; if (!cur.mach) { toast('شغّل البرنامج أولاً ثم أرسل.', 'warn'); return; } for (const ch of v) cur.mach.m.st.rx.push(ch); $('#acSendTx').value = ''; note('serial', { text: v }); };
@@ -242,12 +243,12 @@
     if (p.includes('btn')) rows.push(`<button type="button" class="ac-press" id="acPress">اضغط الزر<small>أو مفتاح المسافة</small></button>`);
     if (p.includes('pot')) rows.push(`<label>المقبض<input type="range" min="0" max="100" value="${Math.round(inp.knob.pot * 100)}" data-in="pot"><output>${Math.round(inp.knob.pot * 1023)}</output></label>`);
     if (p.includes('ldr')) rows.push(`<div class="ac-env" id="acEnv"></div>`);
-    if (p.includes('son')) rows.push(`<small class="ac-envtip">اسحب اللوح الخشبي في النموذج لتقرّبه أو تبعده، أو استعمل المؤشر:</small>`);
+    if (p.includes('son')) rows.push(`<small class="ac-envtip">اسحب اللوح الخشبي في النموذج لتقرّبه أو تبعده، أو استعمل هذا المؤشر:</small>`);
     if (p.includes('son')) rows.push(`<label>المسافة<input type="range" min="3" max="200" value="${inp.dist}" data-in="dist"><output>${inp.dist} cm</output></label>`);
     $('#acInputs').innerHTML = rows.join('');
     $('#acInputs').hidden = !rows.length; drawEnv();
     const pr = $('#acPress');
-    if (pr) { const set = v => { bench.setInput('btn', v); pr.classList.toggle('on', v); }; pr.onpointerdown = e => { pr.setPointerCapture(e.pointerId); set(true); }; pr.onpointerup = pr.onpointercancel = () => set(false); }
+    if (pr) { const set = v => { bench.setInput('btn', v); pr.classList.toggle('on', v); }; pr.onpointerdown = e => { set(true); try { pr.setPointerCapture(e.pointerId); } catch { /* no capture: pointerleave still releases */ } }; pr.onpointerleave = () => pr.classList.contains('on') && set(false); pr.onpointerup = pr.onpointercancel = () => set(false); }
   }
   // the light sensor's world: what you would really do to make it dark
   function drawEnv() {
@@ -276,7 +277,7 @@
   const PIN_LIST = [...Array.from({ length: 14 }, (_, i) => [i, String(i)]), ...[0, 1, 2, 3, 4, 5].map(i => [14 + i, 'A' + i])];
   function pins(st) {
     $('#acPins').innerHTML = PIN_LIST.map(([p, n]) => {
-      const mode = st && st.mode[p], o = st ? st.out[p] || 0 : 0, sv = st && st.servo[p];
+      const sv = st && st.servo[p], mode = st && (st.mode[p] || (sv !== undefined ? 'out' : '')), o = st ? st.out[p] || 0 : 0; // attach() sets no pinMode
       const cls = !mode ? '' : mode === 'out' ? (sv !== undefined ? 'srv' : o >= 255 ? 'hi' : o > 0 ? 'pwm' : 'lo') : 'in';
       const val = !mode ? '' : sv !== undefined ? Math.round(sv) + '°' : mode === 'out' ? (o >= 255 ? 'HIGH' : o > 0 ? o : 'LOW') : 'IN';
       return `<span class="${cls}" style="--v:${o / 255}" title="${n}"><b>${n}</b><i>${val}</i></span>`;
@@ -306,12 +307,80 @@
     cur.placed = new Set([...l.parts.filter(id => !isNewPart(id)), ...(S.placed[l.id] || [])]);
     cur.wired = new Set([...carried, ...(S.wired[l.id] || [])].filter(k => ready(C.bench(l).wires.find(w => jkey(w) === k) || ['', ''])));
     bench.setLesson(l, cur.wired, cur.placed);
-    setCode(S.code[l.id] || l.starter);
+    setCode(S.gm[l.id] ? S.code[l.id] ?? codeFor(l, S.gm[l.id]) : l.solution);
     result('', ''); drawMap(); drawHead(); drawIdea(); drawWire(); drawInputs(); pins(null); runBtn();
     $$('.ac-views button:not([data-v=sound])').forEach(x => x.classList.toggle('on', x.dataset.v === 'iso'));
     tab(S.done[l.id] ? 'code' : 'idea', true); cur.lastCheck = null; cur.lastBurnt = false; cur.mview = ''; $('#acMentorOut').innerHTML = ''; note('open', { title: l.title });
     if (scroll) $('#acHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  // ---------------------------------------------------------------- experiment, test, from scratch
+  // full: the complete code, running, to experiment with. test: the lesson's new lines are taken out; the trainee finds
+  // what is missing by running it, then writes it, and the assistant helps in stages. all: the whole program from a blank page.
+  S.gm ||= {}; cur.glevel = 0; cur.gDone = -1; cur.gAt = -1;
+  const MODES = { full: 'التجربة: الكود الكامل', test: 'اختبر نفسك: أكمل الناقص', all: 'اكتبه من الصفر' };
+  const gm = () => S.gm[L().id] || 'full';
+  const gOnly = () => (gm() === 'all' ? null : gm() === 'full' ? new Set() : new Set(MT.guide(L().solution, L().starter, null).steps.filter(s => !s.done).map(s => s.k)));
+  // the test hides its answers: the starter's TODO notes say exactly what is missing, so they go
+  const blind = src => src.split('\n').filter(x => !/^\s*\/\/\s*TODO/.test(x)).map(x => x.replace(/\s*\/\/\s*TODO.*$/, '')).join('\n');
+  const codeFor = (l, m) => (m === 'full' ? l.solution : m === 'all' ? '' : blind(l.starter));
+  // code inside Arabic text keeps its own direction, or "a < b" shows as "a > b"
+  const ltr = t => esc(t).replace(/[A-Za-z_][\w ().,;=!+*\/%|-]*(?:(?:&lt;|&gt;|&amp;)+[\w ().,;=!+*\/%|-]*)*[\w)]/g, m => `<bdi dir="ltr">${m}</bdi>`);
+  function gExplain() { const l = L(); if (cur.gExpId !== l.id) { cur.gExpId = l.id; cur.gExp = {}; MT.explainCode(l.solution).forEach(x => (cur.gExp[x.line] = x)); } return cur.gExp; }
+  function drawGuide(live) {
+    const box = $('#acGuide'), l = L(), m = gm(), g = MT.guide(l.solution, ed.value, gOnly()), n = g.steps.length, nx = g.next, t = MT.typing(ed.value, g);
+    if (live && cur.gDone >= 0 && g.done > cur.gDone) { const s = g.steps.filter(x => x.done).pop(); note('gline', { code: s ? s.line.trim() : '' }); cur.glevel = 0; window.SFX && SFX.play('relay'); toast('صحيح! كتبت سطراً ناقصاً.', 'ok'); }
+    // test mode: the trainee discovers the gap first, so the arrow and the explanation wait until asked for (or until typing reaches it)
+    const T = m === 'test', lv = cur.glevel - (T ? 1 : 0), shown = !T || cur.glevel >= 1 || t;
+    cur.gDone = g.done; cur.gAt = nx && shown ? (t ? t.line - 1 : g.at) : -1;
+    $('#acReset').hidden = $('#acSolve').hidden = m === 'full';
+    const pct = n ? Math.round((g.done / n) * 100) : 100, E = nx ? gExplain()[nx.k + 1] || {} : {};
+    const head = `<div class="ac-ghead"><span class="ac-gmode" role="group" aria-label="طريقة العمل">${Object.entries(MODES).map(([k, v]) => `<button type="button" data-g="${k}" class="${m === k ? 'on' : ''}" aria-pressed="${m === k}">${v}</button>`).join('')}</span>
+      ${m === 'full' ? '' : `<span class="ac-gbar" role="progressbar" aria-label="الأسطر المكتوبة" aria-valuenow="${g.done}" aria-valuemin="0" aria-valuemax="${n}"><i style="width:${pct}%"></i></span><small>${g.done} من ${n}</small>`}</div>`;
+    if (m === 'full') {
+      box.innerHTML = head + `<div class="ac-gstep"><p><b>الكود كامل ويعمل.</b> ${cur.mach ? 'يعمل الآن على اللوحة: جرّب القطع في النموذج وراقب ما يحدث.' : 'اضغط «شغّل على اللوحة» ثم جرّب القطع في النموذج.'} لتفهم كل سطر: «المساعد» ثم «اشرح كودي».</p>
+        <p>حين تفهم التجربة: اختبر نفسك. سأحذف ${n0()} ${n0() === 1 ? 'سطراً' : 'أسطر'} من الجديد في هذا الدرس، وعليك أن تكتشف ما ينقص وتكتبه.</p><button type="button" class="btn pri" data-g="test">ابدأ الاختبار</button></div>`;
+      gutter(); return;
+    }
+    if (!nx) {
+      const c = Code.compile(ed.value), extra = ed.value.split('\n').map((x, r) => [r + 1, x]).filter(([r, x]) => MT.lineKey(x) && !g.used.has(r - 1));
+      box.innerHTML = head + (c.errors.length ? `<div class="ac-gstep bad"><b>كل الأسطر موجودة، لكن في السطر ${c.errors[0].line}: ${esc(c.errors[0].msg)}</b><p>${esc(c.errors[0].hint)}</p></div>`
+        : `<div class="ac-gstep ok"><b>${T ? 'اكتشفت كل الناقص وكتبته.' : 'كتبت البرنامج كله بنفسك.'} الكود كامل.</b><p>شغّله وتحقق: إن نجح أُنجز الدرس.${extra.length ? ` وفي كودك ${extra.length === 1 ? 'سطر' : extra.length + ' أسطر'} ليس في الحل المرجعي (${extra.map(e => e[0]).join('، ')}): لا بأس إن كان يعمل.` : ''}</p><button type="button" class="btn pri" data-g="run">شغّل وتحقق</button></div>`);
+      gutter(); return;
+    }
+    const live_ = t ? (t.state === 'partial' ? `<p class="ac-glive go">السطر ${t.line}: صحيح حتى الآن (${t.pct}%). أكمل.</p>`
+      : `<p class="ac-glive bad">السطر ${t.line}: صحيح حتى <code dir="ltr">${esc(t.good)}</code> ثم كتبت <code dir="ltr">${esc(t.bad)}</code>. راجع هذا الجزء.</p>`)
+      : shown ? `<p class="ac-glive">مكانه السطر ${ed.value.trim() ? g.at + 1 : 1} (عليه السهم في الهامش). أتابع كل حرف تكتبه.</p>` : '';
+    const ask = ['ساعدني: ما الذي ينقص وأين؟', 'تلميح: أرني شكل السطر', 'أرني السطر كاملاً'];
+    box.innerHTML = head + `<div class="ac-gstep">${!shown
+      ? `<p><b>في هذا الكود ${n - g.done === 1 ? 'سطر ناقص' : (n - g.done) + ' أسطر ناقصة'}.</b> شغّله وجرّب القطع: ما الذي لا يعمل كما رأيته في التجربة؟ ثم اقرأ الكود وابحث عن المكان، واكتب السطر. أتابع كل حرف تكتبه.</p>`
+      : `<p class="ac-gwhat"><b>${T ? 'الناقص' : 'السطر التالي'}:</b> ${E.what ? ltr(E.what) : 'اكتب السطر التالي من البرنامج.'}</p>${E.why ? `<p class="ac-gwhy"><b>لماذا:</b> ${ltr(E.why)}</p>` : ''}${E.where ? `<p class="ac-gwhy">${ltr(E.where)}</p>` : ''}`}${live_}
+      ${lv >= 1 ? `<p class="ac-gshape">شكل السطر، املأ الفراغات: <code dir="ltr">${esc(MT.skeleton(nx.line).trim())}</code></p>` : ''}
+      ${lv >= 2 ? `<p class="ac-gshape">السطر كاملاً: <code dir="ltr">${esc(nx.line.trim())}</code> <button type="button" class="btn ac-quiet" data-g="insert">${t ? 'صحّحه لي' : 'أدخله لي'}</button></p>` : ''}
+      ${lv < 2 ? `<button type="button" class="btn ac-quiet" data-g="more">${ask[lv + 1]}</button>` : ''}</div>`;
+    gutter();
+  }
+  const n0 = () => MT.guide(L().solution, L().starter, null).steps.filter(s => !s.done).length;
+  function setMode(v, quiet) {
+    const l = L(), was = gm(); if (v === was && !quiet) return;
+    if (!quiet && was !== 'full' && ed.value.trim() && ed.value !== codeFor(l, was) && !confirm('سيُستبدل كودك الحالي. متابعة؟')) return;
+    S.gm[l.id] = v; save(); stop(); setCode(codeFor(l, v)); S.code[l.id] = ed.value; save(); result('', '');
+    if (!quiet) note('gmode', { mode: MODES[v] });
+    if (v === 'full') { run(); drawGuide(false); } else ed.focus();
+    if (v === 'test') toast('بدأ الاختبار: شغّل الكود واكتشف ما ينقص.', 'warn');
+  }
+  $('#acGuide').onclick = e => {
+    const b = e.target.closest('[data-g]'); if (!b) return; const v = b.dataset.g, l = L();
+    if (v === 'more') { cur.glevel++; const g = MT.guide(l.solution, ed.value, gOnly()); note('gpeek', { full: cur.glevel >= (gm() === 'test' ? 3 : 2), what: (gExplain()[g.next.k + 1] || {}).what || g.next.line.trim() }); drawGuide(false); }
+    else if (v === 'insert') {
+      const g = MT.guide(l.solution, ed.value, gOnly()); if (!g.next) return; const t = MT.typing(ed.value, g), A = ed.value.trim() ? ed.value.split('\n') : [];
+      let at; if (t) { at = t.line - 1; A[at] = g.next.line; } else { at = g.at; A.splice(at, 0, g.next.line); }
+      ed.value = A.join('\n'); note('ginsert', { code: g.next.line.trim() }); cur.gDone = -1; cur.glevel = 0; ed.dispatchEvent(new Event('input'));
+      const pos = A.slice(0, at).join('\n').length + (at ? 1 : 0); ed.focus(); ed.setSelectionRange(pos + A[at].length, pos + A[at].length); drawGuide(false);
+    } else if (MODES[v]) setMode(v);
+    else if (v === 'run') { restart(); $('#acCheck').click(); }
+  };
+  cur.gReady = true;
 
   // ---------------------------------------------------------------- 5 · the assistant: help, explain, log, project, report
   const hhmm = t => new Date(t).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
@@ -326,7 +395,7 @@
       out.innerHTML = `<h4>فحصت عملك بالترتيب: القطع، ثم الأسلاك، ثم كتابة الكود، ثم ما يفعله البرنامج.</h4><ol class="ac-diag">${D.map(x => `<li class="${x.kind}"><i>${lab[x.kind]}</i><b>${esc(x.title)}</b><p>${esc(x.body)}</p>${x.reveal ? `<details><summary>أرني الأسطر</summary><pre dir="ltr">${esc(x.reveal.join('\n'))}</pre></details>` : ''}${x.line ? `<button type="button" class="btn ac-quiet" data-line="${x.line}">اذهب إلى السطر ${x.line}</button>` : ''}${x.tab && x.tab !== 'code' ? `<button type="button" class="btn ac-quiet" data-tab="${x.tab}">افتح «${TABS[x.tab]}»</button>` : ''}</li>`).join('')}</ol>`;
     } else if (view === 'code') {
       const E = MT.explainCode(ed.value, new Set(C.newLines(cur.i, ed.value)));
-      out.innerHTML = `<h4>كل سطر في كودك: ماذا يفعل، ولماذا كُتب، ومتى تحتاجه. الأسطر البرتقالية جديدة في هذا الدرس.</h4><ol class="ac-lines">${E.map(x => `<li class="${x.fresh ? 'fresh' : ''}"><code dir="ltr"><span>${x.line}</span>${esc(x.code)}</code><p><b>ماذا يفعل:</b> ${esc(x.what)}</p>${x.why ? `<p><b>لماذا كُتب:</b> ${esc(x.why)}</p>` : ''}${x.when ? `<p><b>متى تحتاجه:</b> ${esc(x.when)}</p>` : ''}${x.where ? `<p class="ac-where">${esc(x.where)}</p>` : ''}</li>`).join('')}</ol>`;
+      out.innerHTML = `<h4>كل سطر في كودك: ماذا يفعل، ولماذا كُتب، ومتى تحتاجه. الأسطر البرتقالية جديدة في هذا الدرس.</h4><ol class="ac-lines">${E.map(x => `<li class="${x.fresh ? 'fresh' : ''}"><code dir="ltr"><span>${x.line}</span>${esc(x.code)}</code><p><b>ماذا يفعل:</b> ${ltr(x.what)}</p>${x.why ? `<p><b>لماذا كُتب:</b> ${ltr(x.why)}</p>` : ''}${x.when ? `<p><b>متى تحتاجه:</b> ${ltr(x.when)}</p>` : ''}${x.where ? `<p class="ac-where">${esc(x.where)}</p>` : ''}</li>`).join('')}</ol>`;
     } else if (view === 'circuit') {
       const R = MT.explainCircuit(C, l, cur.placed, cur.wired), st = { ok: ['ok', 'مركّبة وموصولة'], todo: ['todo', 'مركّبة، أسلاكها ناقصة'], tray: ['tray', 'ما زالت في الصندوق'] };
       out.innerHTML = `<h4>كيف تُركّب دائرة هذا الدرس، ولماذا كل سلك في مكانه.</h4>${R.map(r => `<div class="ac-cpart"><b>${esc(r.name)}${r.pins && r.pins.length ? ` <code dir="ltr">${r.pins.join(' · ')}</code>` : ''}</b><em class="${st[r.status][0]}">${st[r.status][1]}</em><ul>${r.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}`;
@@ -387,6 +456,7 @@
     if (!courseOn()) return [];
     const steps = [...unplaced().map(id => ({ kind: 'add', text: 'ركّب ' + C.PARTS[id].name, why: 'اضغط القطعة في صندوق القطع أمام اللوحة، أو زرها في «ركّب ووصّل».' })),
       ...missing().filter(ready).map(w => ({ kind: 'wire', text: 'وصّل سلك ' + termName(w[1]), why: 'اختر رجلها في جدول «ركّب ووصّل». رقم الرجل مكتوب في أعلى الكود.' }))];
+    const g = MT.guide(L().solution, ed.value, gOnly()); if (g.next && !S.done[L().id]) steps.push({ kind: 'do', text: 'اكتب السطر التالي: ' + ((gExplain()[g.next.k + 1] || {}).what || g.next.line.trim()), why: 'المساعد فوق المحرر يتابع كل حرف تكتبه، ويعطيك شكل السطر إن احتجت.' });
     steps.push(S.done[L().id] ? { kind: 'done', text: 'أنجزت هذا الدرس', why: L_[cur.i + 1] ? 'الدرس التالي: ' + L_[cur.i + 1].title : 'أنهيت الدورة كلها.' } : { kind: 'do', text: 'اكتب الكود ثم اضغط «تحقق من الحل»', why: L().goal });
     return steps;
   };

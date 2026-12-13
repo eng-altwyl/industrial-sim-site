@@ -125,12 +125,12 @@
     auto: x => `استعمل «${x.what}»`, edit: x => `عدّل الكود: ${x.what}`, compile: x => `خطأ كتابة في السطر ${x.line}: ${x.msg}`, run: x => (x.miss ? `شغّل البرنامج وما زالت ${x.miss} أسلاك ناقصة` : 'شغّل البرنامج على اللوحة'),
     stop: () => 'أوقف البرنامج', crash: x => `توقف البرنامج بخطأ: ${x.msg}`, burnt: () => 'احترقت لمبة أثناء التشغيل', 'check-ok': x => `نجح التحقق: ${x.msg}`, 'check-bad': x => `فشل التحقق: ${x.msg}`, 'check-wait': x => `حاول التحقق قبل أن يكمل: ${x.what}`,
     hint: x => `طلب التلميح ${x.n}`, explain: () => 'طلب شرح الكود', review: () => 'طلب مراجعة الكود', solve: () => 'كشف الحل', reset: () => 'أعاد كود البداية',
-    env: x => x.what, serial: x => `أرسل «${x.text}» عبر الشاشة التسلسلية`, press: x => `ضغط الزر ${x.n} مرة`, knob: x => `غيّر ${x.name} إلى ${x.v}`, help: () => 'طلب المساعدة في حل المشكلة', save: x => `حفظ المشروع «${x.name}»`, print: () => 'طبع تقرير المشروع', circuit: () => 'طلب شرح التركيب',
+    env: x => x.what, gline: x => `كتب بنفسه سطراً صحيحاً: ${x.code}`, gpeek: x => `طلب من المساعد ${x.full ? 'السطر كاملاً' : 'شكل السطر'}: ${x.what}`, ginsert: x => `أدخل المساعد السطر: ${x.code}`, gmode: x => `انتقل إلى «${x.mode}»`, serial: x => `أرسل «${x.text}» عبر الشاشة التسلسلية`, press: x => `ضغط الزر ${x.n} مرة`, knob: x => `غيّر ${x.name} إلى ${x.v}`, help: () => 'طلب المساعدة في حل المشكلة', save: x => `حفظ المشروع «${x.name}»`, print: () => 'طبع تقرير المشروع', circuit: () => 'طلب شرح التركيب',
   };
   const logText = e => (LOG[e.k] ? LOG[e.k](e.x || {}) : e.k);
   function summary(log, now) {
     const n = k => log.filter(e => e.k === k).length, t0 = log.length ? log[0].t : now, mins = Math.max(0, Math.round(((now || Date.now()) - t0) / 60000));
-    return { mins, edits: n('edit'), runs: n('run'), checks: n('check-ok') + n('check-bad'), fails: n('check-bad'), wrongWires: n('wire-bad'), hints: n('hint'), compile: n('compile'), solved: n('check-ok') > 0, peeked: n('solve') > 0 };
+    return { mins, edits: n('edit'), runs: n('run'), checks: n('check-ok') + n('check-bad'), fails: n('check-bad'), wrongWires: n('wire-bad'), hints: n('hint') + n('gpeek'), typed: n('gline'), compile: n('compile'), solved: n('check-ok') > 0, peeked: n('solve') > 0 };
   }
   // what changed between two versions of the code, in words
   function diffText(a, b) {
@@ -178,6 +178,43 @@ ${d.log && d.log.length ? `<h2>سجل العمل</h2><ul>${d.log.map(l => `<li>$
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  const api = { explainCode, explainCircuit, diagnose, logText, summary, diffText, reportHTML, print, download, esc };
+  // ---------------------------------------------------------------- guided writing: the trainee types, this follows every keystroke
+  // same meaning = same key: comments and spacing do not matter, so "x=1;" and "x = 1;  // set" match
+  const lineKey = s => bare(s).replace(/\s*([(){};,=<>+\-*/!&|])\s*/g, '$1');
+  // walk the solution in order and find each of its lines in the trainee's code (in order too, so repeated lines such as "}" pair up)
+  function guide(sol, src, only) {
+    const S = sol.split('\n'), SK = S.map(lineKey), R = src.split('\n').map(lineKey), pos = {}, steps = [];
+    // best in-order pairing of the two codes (longest common subsequence), so one stray "}" cannot shift everything after it
+    const n = S.length, m = R.length, D = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let r = m - 1; r >= 0; r--) D[i][r] = SK[i] && SK[i] === R[r] ? D[i + 1][r + 1] + 1 : Math.max(D[i + 1][r], D[i][r + 1]);
+    for (let i = 0, r = 0; i < n && r < m;) { if (SK[i] && SK[i] === R[r]) { pos[i] = r; i++; r++; } else if (D[i + 1][r] >= D[i][r + 1]) i++; else r++; }
+    // identical lines ("}" mostly): when one is missing, it is the new one the trainee has to write, not the old one already there
+    if (only) S.forEach((_, k) => {
+      if (!SK[k] || only.has(k) || pos[k] !== undefined) return;
+      const s = [...only].filter(x => SK[x] === SK[k] && pos[x] !== undefined).sort((x, y) => Math.abs(x - k) - Math.abs(y - k))[0];
+      if (s !== undefined) { pos[k] = pos[s]; delete pos[s]; }
+    });
+    S.forEach((line, k) => { if (SK[k] && (!only || only.has(k))) steps.push({ k, line: line.replace(/\s+$/, ''), key: SK[k], done: pos[k] !== undefined }); });
+    const next = steps.find(x => !x.done) || null;
+    // where the next line goes: right after the nearest earlier solution line already in the code
+    let at = 0; if (next) for (let k = next.k - 1; k >= 0; k--) if (pos[k] !== undefined) { at = pos[k] + 1; break; }
+    return { steps, next, at, done: steps.filter(x => x.done).length, used: new Set(Object.values(pos)) };
+  }
+  // what the trainee is typing right now for that line: on track, or where it first differs (without giving the answer)
+  function typing(src, g) {
+    if (!g.next) return null; const T = g.next.key; let best = null;
+    src.split('\n').forEach((l, r) => {
+      if (g.used.has(r)) return; const K = lineKey(l); if (!K) return;
+      let n = 0; while (n < K.length && n < T.length && K[n] === T[n]) n++;
+      if (n >= 3 && (!best || n > best.n)) best = { r, n, K };
+    });
+    if (!best) return null;
+    return T.startsWith(best.K) ? { line: best.r + 1, state: 'partial', pct: Math.round((best.K.length / T.length) * 100) } : { line: best.r + 1, state: 'diff', good: best.K.slice(0, best.n), bad: best.K.slice(best.n, best.n + 14) };
+  }
+  // the shape of a line with the names and numbers left blank: keywords, functions and constants stay
+  const KEEP = new Set('int void const if else for while return long float bool byte unsigned char HIGH LOW OUTPUT INPUT INPUT_PULLUP true false Serial A0 A1 A2 A3 A4 A5'.split(' '));
+  const skeleton = line => line.replace(/\b[A-Za-z_]\w*\b|\b\d+\b/g, (w, o, s) => (KEEP.has(w) || /^\s*[(.]/.test(s.slice(o + w.length)) || s[o - 1] === '.' ? w : '_'.repeat(Math.max(2, w.length))));
+
+  const api = { guide, typing, skeleton, lineKey, explainCode, explainCircuit, diagnose, logText, summary, diffText, reportHTML, print, download, esc };
   if (typeof module !== 'undefined') module.exports = api; else root.ArdMentor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

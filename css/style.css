@@ -2247,3 +2247,20 @@ span.ac-builds{cursor:default}
 .ac-envrow button{font:inherit;font-size:.8rem;font-weight:700;border:1px solid rgba(255,255,255,.5);background:rgba(20,33,61,.72);color:#fff;border-radius:9px;padding:5px 10px;cursor:pointer}
 .ac-envrow button.on{background:#F79C0C;color:#14213D;border-color:#F79C0C}.ac-envrow button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .ac-envtip{display:block;font-size:.74rem;color:#fff;background:rgba(20,33,61,.78);border-radius:8px;padding:4px 8px;max-width:300px}
+/* Arduino course: write the code yourself, the assistant follows every keystroke */
+.ac-guide{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:8px;overflow:hidden}
+.ac-ghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#14213D;color:#fff}
+.ac-ghead b{font-size:.88rem}.ac-ghead small{font-size:.74rem;opacity:.85}
+.ac-gbar{flex:1;min-width:70px;height:7px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.ac-gbar i{display:block;height:100%;background:#F79C0C;transition:width .3s}
+.ac-gmode{display:flex;border:1px solid rgba(255,255,255,.35);border-radius:9px;overflow:hidden}
+.ac-gmode button,.ac-gfull{font:inherit;font-size:.74rem;font-weight:700;background:none;color:#fff;border:0;padding:4px 9px;cursor:pointer}
+.ac-gmode button.on{background:#F79C0C;color:#14213D}.ac-gfull{border:1px solid rgba(255,255,255,.35);border-radius:9px}
+.ac-gmode button:focus-visible,.ac-gfull:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ac-gstep{padding:8px 12px;font-size:.86rem}.ac-gstep p{margin:4px 0}.ac-gstep.ok{background:#f4fbef}.ac-gstep.bad{background:#fff6f5}
+.ac-gwhy{color:var(--mut);font-size:.8rem}
+.ac-glive{border-radius:8px;padding:4px 8px;background:var(--bg2);font-size:.8rem}.ac-glive.go{background:#eef8e6;color:#2d6a12}.ac-glive.bad{background:#fff3df;color:#8a4b00}
+.ac-gstep code{background:#0f1729;color:#e6edf7;border-radius:6px;padding:1px 6px;font-size:.82rem;white-space:pre}
+.ac-gut span.at{background:#F79C0C;color:#14213D;border-radius:4px;font-weight:800}
+.ac-gut span.at::before{content:"\2190 "}
+@media (prefers-reduced-motion:reduce){.ac-gbar i{transition:none}}
+.ac-gstep code,.ac-lines p bdi,.ac-gstep bdi{unicode-bidi:isolate;direction:ltr;display:inline-block}
