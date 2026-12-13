@@ -66,7 +66,7 @@ window.Progress = {
 };
 
 // Keys that follow the student's account: progress, lab exercises and the circuits/programs they saved.
-window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?|schematic(?:-files)?|pneu-circuit|factory-design|factory-prog|diagram-prog|diagram-mode|classic-wires|vfd-wires|vfd-brand|plc-.+|vfd-params-.+)$/.test(k);
+window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?|schematic(?:-files)?|pneu-circuit|factory-design|factory-prog|diagram-prog|diagram-mode|classic-wires|vfd-wires|vfd-brand|plc-.+|vfd-params-.+|robo-progress)$/.test(k);
 (function () {
   // Every write to a synced key records its time (sync-meta), so the newer copy wins when devices are merged.
   const setI = Storage.prototype.setItem;
@@ -98,11 +98,12 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
     ['التحكم الكلاسيكي', [['classic.html', 'اللوحة الكلاسيكية'], ['builder.html', 'باني اللوحات'], ['schematic.html', 'محرر المخططات'], ['diagram.html', 'رسم المخططات']]],
     // theory first, then practice, then whole machines
     ['PLC', [['lesson.html?id=pb1', '١. ابدأ هنا: أساسيات PLC'], ['ladder-guide.html', '٢. دليل لغة Ladder'], ['plclab.html', '٣. ورشة PLC: تمارين عملية'], ['plcwire.html', '٤. توصيل PLC'], ['plc3d.html', '٥. PLC 3D'], ['lab.html', '٦. مختبر التفكير'], ['factory.html', '٧. مصنع 3D']]],
+    ['الروبوتات', [['robotics.html#course', 'دورة Arduino ثلاثية الأبعاد'], ['robotics.html#designer', 'صمّم روبوتك'], ['robotics.html#boards', 'اللوحات من الداخل 3D'], ['robotics.html#bench', 'المختبر الحر']]],
     ['المحاكيات', [['vfd.html', 'الإنفيرتر'], ['pneumatic.html', 'الهوائيات'], ['pneubuilder.html', 'باني الهوائيات']]],
     ['الأدوات', [['trouble.html', 'المشاكل الشائعة'], ['tools.html', 'الحاسبات']]],
     ['contact.html', 'تواصل معنا'],
   ];
-  if (localStorage.getItem('site-admin') === '1') links[5][1].push(['admin.html', '⚙ لوحة التحكم']);
+  if (localStorage.getItem('site-admin') === '1') links[6][1].push(['admin.html', '⚙ لوحة التحكم']);
   const here = location.pathname.split('/').pop() || 'index.html';
   if (!document.querySelector('link[rel=icon]')) document.head.insertAdjacentHTML('beforeend', '<link rel="icon" type="image/png" href="img/favicon.png">');
   document.body.insertAdjacentHTML('afterbegin',
@@ -172,7 +173,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
     });
   }
   // The assistant (js/coach.js) is on every page except the admin panel; a page inside a lesson is watched by the lesson's own.
-  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2807'; document.body.appendChild(s); });
+  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2808'; document.body.appendChild(s); });
   if (/^(index|courses)\.html$/.test(here)) {
     const base = (document.currentScript && document.currentScript.src || 'js/common.js').replace(/common\.js.*$/, '');
     addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = base + 'welcome.js?v=2716'; document.body.appendChild(s); });

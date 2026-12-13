@@ -47,6 +47,7 @@
     if (!window.CoachData) await load('coach-data.js');
     if (!window.COACH_ENC) await load('coach-encyclopedia.js');
     if (!window.DRIVES) await load('drives.js');
+    for (const [g, n] of [['ROBO_BOARDS', 'robo-data.js'], ['RoboSim', 'robo-sim.js'], ['ROBO_GUIDE', 'robo-guide.js']]) if (!window[g]) await load(n);
     const AR = { siemens: 'سيمنس سيمينز', abb: 'اي بي بي', schneider: 'شنايدر', delta: 'دلتا', danfoss: 'دانفوس', mitsubishi: 'ميتسوبيشي', yaskawa: 'ياسكاوا', 'allen-bradley': 'روكويل الن برادلي', ls: 'ال اس', 'fuji electric': 'فوجي', omron: 'اومرون' }, ar = b => ' ' + (AR[b.toLowerCase()] || '') + ' ';
     const T = window.TroubleData ? TroubleData.P.map((p, i) => ({ kind: 'trouble', title: p.t, body: [...p.causes, ...p.test, ...p.fix].join(' '), p, go: 'trouble.html?p=' + i, label: 'المشكلة كاملة' })) : [];
     const L = (window.COURSES || []).flatMap(c => c.lessons.map(l => ({ kind: 'lesson', title: l.title, body: strip(l.explain), html: l.explain, go: 'lesson.html?id=' + encodeURIComponent(l.id), label: 'افتح الدرس' })));
@@ -74,7 +75,20 @@
     const RD = list(window.LESSON_READ).flatMap(([id, r]) => { const l = all.find(x => x.id === id); return l ? String(r[0]).split(/<\/(?:li|tr)>/).map(x => [(x.match(/<b>(.*?)<\/b>|<td>(.*?)<\/td>/) || []).slice(1).find(Boolean), x]).filter(([t]) => t)
       .map(([t, x]) => note(`معنى ${strip(t).replace(/:$/, '')} (${l.title})`, 'معنى مكتوب مطبوع لوحه بيانات ماذا يعني رمز اقرا', x, at(l).go, 'افتح الدرس')) : []; });
     const SF = window.TroubleData ?[note('السلامة قبل أي فحص', 'امان سلامه خطر صعقه safety', TroubleData.SAFETY.join(' '), 'trouble.html', 'المشاكل الشائعة'), note('طريقة البحث عن أي عطل', 'تشخيص خطوات اصلاح troubleshoot', TroubleData.METHOD.join(' '), 'trouble.html', 'المشاكل الشائعة')] : [];
-    return (docs = [...HELP, ...CO, ...RD, ...GL,...T, ...LF, ...S, ...LG, ...GD, ...SC, ...PG, ...PB, ...DP, ...SF, ...DF, ...LQ, ...L, ...LB, ...TR, ...FX]);
+    // Robotics lab (js/robo-data.js, robo-sim.js, robo-guide.js): boards, their parts, pins and mistakes, the wiring missions, the path from zero and how to think outside the box.
+    const RB = window.ROBO_BOARDS || [], RG = window.ROBO_GUIDE || { path: [], think: [], faq: [] }, rw = 'روبوت روبوتات اردوينو arduino ';
+    const RBO = RB.flatMap(b => [note(b.name, rw + 'لوحه board ' + b.tag, `${b.intro} ${b.specs.map(([k, v]) => k + ': ' + v).join('، ')}.`, 'robotics.html#' + b.id, 'افتحها في النموذج 3D'),
+      note('أرجل ' + b.name, rw + 'ارجل توصيل pins منافذ', b.pins.map(([k, v]) => k + ': ' + v).join(' '), 'robotics.html#' + b.id, 'افتح الدرس'),
+      note('أخطاء تحرق ' + b.name, rw + 'خطا اخطاء تحرق احترق احتراق انتبه', b.bad.join(' '), 'robotics.html#' + b.id, 'افتح الدرس'),
+      note('مشاريع بلوحة ' + b.name, rw + 'مشروع مشاريع افكار استخدام', b.projects.join('، ') + '. ' + b.facts.join(' '), 'robotics.html#' + b.id, 'افتح الدرس'),
+      ...b.parts.map(p => note(`${p.name} في ${b.name}`, rw + 'قطعه قطع ' + p.kind, p.desc, 'robotics.html#' + b.id, 'اعرضها في النموذج'))]);
+    const RM = ((window.RoboSim || {}).MISSIONS || []).map(m => note('مهمة روبوت: ' + m.title, rw + 'توصيل دائره مهمه كود برنامج', `${m.goal} الخطوات: ${m.steps.join(' ثم ')}. لماذا؟ ${m.why}`, 'robotics.html#bench', 'وصّلها على طاولة التوصيل'));
+    const RP = RG.path.map((x, i) => note(`مرحلة ${i} من مسار الروبوتات: ${x.title}`, rw + 'مسار صفر مبتدئ ابدا تعلم مرحله', `${x.learn} تعرف أنك أنهيتها عندما: ${x.done} فكّر خارج الصندوق: ${x.think}`, 'robotics.html#course', 'افتح المسار'));
+    const RT = [note('كيف تفكر خارج الصندوق في الروبوتات', rw + 'خارج الصندوق ابداع إبداع افكار فكره جديده creative ideas مشروع عالق', RG.think.map(([t, b]) => t + ': ' + b).join(' '), 'robotics.html#course', 'تحديات كل مرحلة'),
+      note('مسار تعلم الروبوتات من الصفر', rw + 'من الصفر مبتدئ ابدا تعلم خطه مسار طريق', RG.path.map((x, i) => `${i}. ${x.title} (${x.time})`).join('، ') + '.', 'robotics.html#course', 'ابدأ المسار'),
+      ...RG.think.map(([t, b]) => note('فكرة إبداعية: ' + t, rw + 'خارج الصندوق ابداع فكره', b, 'robotics.html#course', 'مسار الروبوتات')),
+      ...RG.faq.map(([q, a]) => note(q, rw, a, 'robotics.html', 'مختبر الروبوتات'))];
+    return (docs = [...RT, ...RM, ...RP, ...RBO, ...HELP, ...CO, ...RD, ...GL,...T, ...LF, ...S, ...LG, ...GD, ...SC, ...PG, ...PB, ...DP, ...SF, ...DF, ...LQ, ...L, ...LB, ...TR, ...FX]);
   }
   // The part of a lesson that talks about the question, not just its first lines: the three neighbouring sentences with most of its words.
   const passage = (d, q) => {

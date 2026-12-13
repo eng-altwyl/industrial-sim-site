@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر الروبوتات: دورة Arduino ثلاثية الأبعاد — مختبر التحكم الصناعي</title>
+<meta name="description" content="دورة Arduino من الصفر إلى المشروع النهائي في 18 درساً متدرجاً، على محاكاة ثلاثية الأبعاد: وصّل الأسلاك، اكتب الكود، وشاهد اللمبات والسيرفو والمحرك تعمل. ثم صمّم روبوتك واختبره.">
+<link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
+<link rel="stylesheet" href="css/style.css?v=2911">
+</head>
+<body style="--page:1600px">
+<script src="js/common.js?v=2808"></script>
+<script src="js/sfx.js?v=2710"></script>
+<main class="wrap rx">
+  <header class="rx-head">
+    <div class="rx-titles">
+      <h1>مختبر الروبوتات</h1>
+      <p>ابدأ من أول لمبة ترمش، وانتهِ بروبوت صممته واختبرته بنفسك. كل شيء يعمل أمامك في نموذج ثلاثي الأبعاد.</p>
+    </div>
+    <nav class="rx-chapters" id="rxNav" aria-label="فصول المختبر">
+      <a href="#course" data-sec="course"><span class="rx-n">1</span><span><b>تعلّم Arduino</b><small>18 درساً متدرجاً بمحاكاة 3D</small></span><i class="rx-meter" id="rxMeterCourse"></i></a>
+      <a href="#designer" data-sec="designer"><span class="rx-n">2</span><span><b>صمّم روبوتك</b><small>قطع كاملة و6 مشاريع</small></span></a>
+      <a href="#boards" data-sec="boards"><span class="rx-n">3</span><span><b>اللوحات من الداخل</b><small>8 لوحات قطعة قطعة</small></span></a>
+      <a href="#bench" data-sec="bench"><span class="rx-n">4</span><span><b>المختبر الحر</b><small>وصّل وجرّب بلا قيود</small></span></a>
+    </nav>
+  </header>
+
+  <!-- 1 · the Arduino course (js/ard-academy.js) -->
+  <section class="rx-sec ac" id="course" data-sec="course" aria-label="دورة Arduino">
+    <aside class="ac-map" id="acMap" aria-label="خريطة الدورة"></aside>
+    <div class="ac-main">
+      <div class="ac-head" id="acHead"></div>
+      <div class="ac-stage" id="acStage">
+        <div class="ac-views" role="group" aria-label="زاوية الكاميرا"><button type="button" data-v="iso" class="on">الطاولة</button><button type="button" data-v="board">اللوحة</button><button type="button" data-v="bench">لوحة التجارب</button><button type="button" data-v="top">من أعلى</button><button type="button" data-v="sound" class="on" aria-pressed="true">الصوت</button></div>
+        <div class="ac-pins" id="acPins" aria-label="حالة الأرجل" dir="ltr"></div>
+        <div class="ac-inputs" id="acInputs"></div>
+        <div class="ac-toast" id="acToast" aria-live="polite" hidden></div>
+      </div>
+      <div class="ac-work">
+        <div class="ac-steps" role="tablist" id="acSteps">
+          <button type="button" role="tab" data-t="idea"><span>1</span>افهم الفكرة</button>
+          <button type="button" role="tab" data-t="wire"><span>2</span>ركّب ووصّل</button>
+          <button type="button" role="tab" data-t="code"><span>3</span>اكتب وشغّل</button>
+          <button type="button" role="tab" data-t="serial"><span>4</span>الشاشة التسلسلية</button>
+        </div>
+        <div class="ac-pane" id="acIdea" data-t="idea"></div>
+        <div class="ac-pane" id="acWire" data-t="wire"></div>
+        <div class="ac-pane" id="acCode" data-t="code">
+          <div class="ac-codebar"><span dir="ltr">sketch.ino</span><span class="ac-legend"><i class="ac-new"></i>سطر جديد في هذا الدرس</span></div>
+          <div class="ac-ed"><pre class="ac-gut" id="acGut" aria-hidden="true"></pre><textarea id="acCodeTx" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="كود Arduino"></textarea></div>
+          <div class="ac-tools">
+            <button type="button" class="btn pri" id="acRun"></button>
+            <button type="button" class="btn ac-check" id="acCheck">تحقق من الحل</button>
+            <button type="button" class="btn" id="acHint">تلميح</button>
+            <button type="button" class="btn" id="acExplain">اشرح الكود</button>
+            <button type="button" class="btn" id="acReview">راجع كودي</button>
+            <button type="button" class="btn ac-quiet" id="acReset">كود البداية</button>
+            <button type="button" class="btn ac-quiet" id="acSolve">الحل</button>
+          </div>
+          <div class="ac-result" id="acResult" aria-live="polite"></div>
+        </div>
+        <div class="ac-pane" id="acSerial" data-t="serial">
+          <pre class="ac-mon" id="acMon" dir="ltr"></pre>
+          <form class="ac-send" id="acSend"><input id="acSendTx" dir="ltr" placeholder="اكتب حرفاً وأرسله إلى Arduino" aria-label="إرسال إلى Arduino"><button class="btn" type="submit">أرسل</button><button class="btn ac-quiet" type="button" id="acMonClear">مسح</button></form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · robot designer (js/robo-design.js) -->
+  <section class="rx-sec card rd" id="designer" data-sec="designer" aria-label="صمّم روبوتك"></section>
+
+  <!-- 3 · the boards (js/robotics.js) -->
+  <section class="rx-sec" id="boards" data-sec="boards" aria-label="اللوحات من الداخل">
+    <p class="muted rx-score" id="rbScore"></p>
+    <div class="rb-view" id="rbView">
+      <div class="rb-stage" id="rbStage">
+        <div class="rb-hero">
+          <div class="rb-hero-top"><small id="rbMaker"></small><small id="rbIdx" dir="ltr"></small></div>
+          <h2 id="rbTitle"></h2>
+          <p id="rbTag"></p>
+          <div class="rb-hero-acts"><a class="btn rb-dark" href="#bench" id="rbToBench">افتح في المختبر الحر</a><span class="rb-level" id="rbLevel"></span></div>
+        </div>
+        <div class="rb-info" id="rbInfo" aria-live="polite"></div>
+      </div>
+      <div id="rbViews">
+        <div class="rb-seg" role="group" aria-label="زاوية العرض">
+          <button type="button" data-v="iso" class="on">مائل</button><button type="button" data-v="top">من أعلى</button><button type="button" data-v="bottom">من أسفل</button><button type="button" data-v="front">من الأمام</button>
+        </div>
+        <div class="rb-acts">
+          <div class="rb-toggles"><button type="button" data-v="rotate" aria-label="تدوير تلقائي" title="تدوير تلقائي"><i data-ic="rotate"></i></button><button type="button" data-v="labels" class="on" aria-label="أرقام القطع" title="أرقام القطع"><i data-ic="hash"></i></button></div>
+          <button type="button" class="rb-big" data-v="quiz"><i data-ic="target"></i>اختبرني: أين القطعة؟</button>
+          <button type="button" class="rb-big rb-teal" data-v="asm"><i data-ic="layers"></i>ركّب اللوحة</button>
+          <button type="button" class="rb-big rb-exit" id="rbExit" hidden><i data-ic="x"></i>خروج</button>
+        </div>
+      </div>
+      <div class="rb-boards" id="rbBoards" aria-label="اختر اللوحة"></div>
+    </div>
+    <div id="rbLesson" class="grid rb-lesson"></div>
+    <details class="card rb-cmp" id="compare">
+      <summary><span class="rb-acc-i" aria-hidden="true"><i data-ic="swap"></i></span><span class="rb-acc-t"><b>مقارنة اللوحات الثماني</b><small>المتحكم والسرعة والذاكرة والأرجل والسعر في جدول واحد. اضغط على أي صف لفتح اللوحة.</small></span><span class="rb-acc-c" aria-hidden="true"></span></summary>
+      <div class="rb-tablewrap"><table class="rb-compare" id="rbCompare"></table></div>
+    </details>
+  </section>
+
+  <!-- 4 · free wiring bench (js/robo-bench.js) -->
+  <section class="rx-sec card rb-benchcard" id="bench" data-sec="bench" aria-label="المختبر الحر">
+    <h2>المختبر الحر</h2>
+    <p class="muted">اختر مهمة، ثم اضغط على طرف متوهّج وبعده على الطرف الذي يُوصل به. اضغط على أي سلك لإزالته. «حرّ» يتيح لك إضافة أي قطعة وكتابة كودك.</p>
+    <div class="rb-missions" id="rbMissions"></div>
+    <div class="rb-bench-grid">
+      <div>
+        <div class="row rb-benchbar">
+          <button class="btn pri" type="button" id="rbRun"><i data-ic="play"></i> تشغيل</button>
+          <button class="btn" type="button" id="rbAuto">وصّلها لي</button>
+          <button class="btn" type="button" id="rbClear">أزل الأسلاك</button>
+          <span id="rbFree" class="row" hidden>
+            <select id="rbFreeAdd" aria-label="أضف قطعة"><option value="">+ أضف قطعة</option><option value="led">لمبة LED</option><option value="res">مقاومة 220 Ω</option><option value="btn">زر ضغاط</option><option value="pot">مقاومة متغيرة</option><option value="buz">جرس</option><option value="servo">سيرفو</option><option value="sonar">حساس مسافة</option><option value="motor">محرك + L298N</option></select>
+            <label>البرنامج <select id="rbFreeProg"></select></label>
+          </span>
+        </div>
+        <div class="rb-bench" id="rbBench"></div>
+        <div class="row rb-controls" id="rbControls"></div>
+        <div class="msg" id="rbMsg" aria-live="polite"></div>
+      </div>
+      <div class="rb-panel">
+        <div class="rb-seg rb-seg3" id="rbTabs" role="tablist"><button type="button" data-t="steps">الخطوات</button><button type="button" data-t="code">الكود</button><button type="button" data-t="serial">الشاشة التسلسلية</button></div>
+        <div id="rbSteps" class="rb-steps"></div>
+        <div id="rbCodeBox" class="rb-codebox" hidden>
+          <div class="rb-codebar"><span dir="ltr">sketch.ino · Arduino C++</span><span class="rb-codeacts"><button type="button" class="rb-copy" id="rbReset" title="استرجع كود المهمة الأصلي"><i data-ic="undo"></i>الأصلي</button><button type="button" class="rb-copy" data-copy="bench"><i data-ic="copy"></i>نسخ</button></span></div>
+          <div class="rb-ed"><pre class="rb-gut" id="rbGut" aria-hidden="true">1</pre><textarea id="rbCode" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="كود Arduino قابل للتعديل"></textarea></div>
+          <div class="rb-codetools"><button type="button" class="btn pri" id="rbRunCode"><i data-ic="play"></i>شغّل كودي</button><button type="button" class="btn" id="rbExplain"><i data-ic="chat"></i>اشرح لي الكود</button><button type="button" class="btn" id="rbReview"><i data-ic="search"></i>راجع كودي</button></div>
+          <div id="rbCodeMsg" class="rb-codemsg" aria-live="polite"></div>
+        </div>
+        <div id="rbSerialBox" class="rb-codebox" hidden><div class="rb-codebar"><span dir="ltr">Serial Monitor · 9600 baud</span><button type="button" class="rb-copy" id="rbSerialClear">مسح</button></div><pre id="rbSerial" class="rb-serial" dir="ltr"></pre></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="vendor/three/three.min.js?v=2663"></script>
+<script src="vendor/three/OrbitControls.js?v=2663"></script>
+<script src="js/robo-data.js?v=8"></script>
+<script src="js/robo-sim.js?v=6"></script>
+<script src="js/robo-code.js?v=3"></script>
+<script src="js/robo-guide.js?v=1"></script>
+<script src="js/robo-design.js?v=8"></script>
+<script src="js/robo-3d.js?v=10"></script>
+<script src="js/robo-bench.js?v=6"></script>
+<script src="js/robotics.js?v=13"></script>
+<script src="js/ard-course.js?v=1"></script>
+<script src="js/ard-3d.js?v=9"></script>
+<script src="js/ard-academy.js?v=3"></script>
+</body>
+</html>
