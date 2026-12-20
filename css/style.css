@@ -216,6 +216,21 @@ body.running .palette button{opacity:.4;pointer-events:none}
 .wb-term.sel circle{fill:#22d3ee;stroke:#0e7490}
 .wb-term text{font-size:9.5px;text-anchor:middle;font-weight:800;fill:#0f172a;pointer-events:none}
 .wb-wire{fill:none;stroke-width:3.5;stroke-linecap:round;cursor:pointer}
+.wb-halo{fill:none;stroke:#f1f4f8;stroke-width:7}
+.sch .wb-halo,.pn .wb-halo{stroke:#fff;stroke-width:6}
+/* the cabinet plate: light, so every wire colour reads; devices sit on DIN rails */
+svg.scene.panel-board{background:#f1f4f8;border:1px solid #cfd7e1}
+.pl-back{fill:#f1f4f8}.pl-rail{fill:#d5dce5}.pl-lip{stroke:#b9c3cf;stroke-width:1.5;fill:none}
+/* following one node: its wires stay, the rest fade */
+.wb-w{transition:opacity .15s}
+.wb-dim .wb-w:not(.on){opacity:.13}.wb-dim .wb-node:not(.on){opacity:.15}.wb-dim .wb-w.on .wb-wire{stroke-width:5}
+.wb-dim .wb-term.on circle:not(.wb-hit){fill:#facc15;stroke:#92400e}
+.v-pow .k-ctl,.v-ctl .k-pow,.v-pow .wb-node[data-k=ctl],.v-ctl .wb-node[data-k=pow]{opacity:.07;pointer-events:none}
+.wb-view{display:flex;width:max-content;margin:0 0 8px;background:#fff;border:1px solid #cbd5e1;border-radius:9px;overflow:hidden}
+.wb-view button{border:0;background:none;padding:7px 12px;font:700 13px var(--font);color:#334155;cursor:pointer}
+.wb-view button+button{border-inline-start:1px solid #e2e8f0}
+.wb-view button:hover{background:#f1f5f9}.wb-view button.on{background:var(--brand);color:#fff}
+.wb-view button:focus-visible{outline:2px solid #0f172a;outline-offset:-2px}
 .wb-wire:hover{stroke-width:6;opacity:.85}
 .wb-pe{fill:none;stroke:#facc15;stroke-width:3.5;stroke-dasharray:7 7}
 .wb-lever{fill:#475569;cursor:pointer}.wb-lever.on{fill:#16a34a}

@@ -25,12 +25,12 @@
     },
   };
   const LAYOUT = [
-    ['X1', 'supply', 20, 20], ['Q1', 'mcb3', 20, 120], ['U1', 'drive', 170, 110], ['M1', 'motor3', 210, 360],
-    ['S1', 'sel2', 560, 20], ['S2', 'sel2', 640, 20], ['S3', 'sel2', 720, 20], ['S4', 'sel2', 560, 150], ['R1', 'pot', 660, 150],
+    ['X1', 'supply', 20, 20], ['Q1', 'mcb3', 20, 160], ['U1', 'drive', 200, 160], ['M1', 'motor3', 200, 500],
+    ['S1', 'sel2', 600, 260], ['S2', 'sel2', 690, 260], ['S3', 'sel2', 780, 260], ['S4', 'sel2', 870, 260], ['R1', 'pot', 960, 260],
   ];
   const board = WireBoard({
     svg: $('#wiring'), types, editable: false, ortho: true, lane: 5, stub: 16,
-    background: `<rect x="5" y="5" width="830" height="530" rx="12" fill="#a3aebf"/>`,
+    plate: true,
     onChange: () => localStorage.setItem('vfd-wires', JSON.stringify(board.wires)),
     onMeter: (id, tool) => vMeter(id, tool), onClamp: w => vClamp(w), onWhy: p => vWhy(p),
   });
@@ -42,7 +42,7 @@
   if (!wires.length) setTimeout(() => $('#btnAuto').click());
   board.byId('Q1').st.on = true;
   // Save / open / export: the parts are fixed here, so a file brings back its wiring onto them.
-  SheetIO({ host: $('.page-title'), board, kind: 'vfd', title: 'لوحة', many: 'لوحات', size: [840, 540],
+  SheetIO({ host: $('.page-title'), board, kind: 'vfd', title: 'لوحة', many: 'لوحات', size: board.size,
     onLoad: d => { board.load({ parts: board.save().parts, wires: Array.isArray(d.wires) ? d.wires : [] }); board.byId('Q1').st.on = true; localStorage.setItem('vfd-wires', JSON.stringify(board.wires)); } });
 
   const WCOL = [['#8b4513', 'L1'], ['#1f2937', 'L2'], ['#6b7280', 'L3'], ['#dc2626', 'تحكم'], ['#2563eb', 'إشارة'], ['#16a34a', 'PE']];

@@ -1,8 +1,5 @@
 (() => {
   const TY = Electric.TYPES;
-  const BG = `<rect x="10" y="10" width="980" height="660" rx="12" fill="#a3aebf"/>` +
-    [120, 290, 460].map(y => `<rect x="20" y="${y + 52}" width="960" height="16" fill="#d7dde5" stroke="#7b8796"/>`).join('') +
-    `<rect x="20" y="10" width="960" height="12" fill="#6b7686"/>`;
   const PROPS = {
     rating: ['التيار المقنن (A)', 'num', 1, 125, 1], curve: ['منحنى الفصل', 'sel'], Ir: ['ضبط Ir (A)', 'num', 0.5, 80, 0.1],
     min: ['بداية مدى الضبط (A)', 'num', 0.1, 80, 0.1], max: ['نهاية مدى الضبط (A)', 'num', 0.1, 80, 0.1], t: ['الزمن (ث)', 'num', 0.5, 60, 0.5],
@@ -20,7 +17,7 @@
 
   const savePanel = () => !params.has('ex') && !params.has('fault') && localStorage.setItem('builder-panel', JSON.stringify(board.save()));
   const board = WireBoard({
-    svg: $('#board'), types: TY, editable: true, background: BG, ortho: true, lane: 5, stub: 16,
+    svg: $('#board'), types: TY, editable: true, plate: true, ortho: true, lane: 5, stub: 16,
     // Lesson / fault pages (?ex= or ?fault=) must not overwrite the student's own saved panel.
     onChange: () => { savePanel(); PartInfo.refresh(board); },
     onSelect: renderProps,
@@ -97,11 +94,12 @@
   });
 
   $('#examples').innerHTML += Object.keys(PANEL_EXAMPLES).map(k => `<option value="${k}">${k}</option>`).join('');
-  $('#examples').onchange = e => { const k = e.target.value; if (!k) return; refName = k; board.load(JSON.parse(JSON.stringify(PANEL_EXAMPLES[k]))); e.target.value = ''; log(`تم تحميل: ${k}. شغّل القواطع ثم اضغط زر التشغيل.`, 'ok'); };
+  $('#examples').onchange = e => { const k = e.target.value; if (!k) return; refName = k; board.load(clone(PANEL_EXAMPLES[k]), true); e.target.value = ''; log(`تم تحميل: ${k}. شغّل القواطع ثم اضغط زر التشغيل.`, 'ok'); };
+  $('#btnTidy').onclick = () => { board.arrange(); log('تم ترتيب القطع على السكك وتمديد الأسلاك بينها.', 'ok'); };
   $('#btnReset').onclick = () => { Electric.resetAll(board); log('تمت إعادة ضبط الفيوزات والملفات والأوفرلود.', 'ok'); };
   $('#btnClear').onclick = () => { if (confirm('مسح اللوحة بالكامل؟')) refName = null, board.load({ parts: [{ id: 'X1', type: 'supply', x: 30, y: 20 }], wires: [] }); };
   // Save / open / export (file, PNG, print). Opening a panel also makes it the student's current saved panel.
-  SheetIO({ host: $('.page-title .row'), board, kind: 'builder-panel', title: 'لوحة', many: 'لوحات', size: [1000, 680],
+  SheetIO({ host: $('.page-title .row'), board, kind: 'builder-panel', title: 'لوحة', many: 'لوحات', size: board.size,
     onLoad: d => { refName = null; board.load(d); renderProps(null); localStorage.setItem('builder-panel', JSON.stringify(board.save())); log('تم فتح اللوحة.', 'ok'); } });
 
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -109,15 +107,18 @@
   const exName = Object.prototype.hasOwnProperty.call(PANEL_EXAMPLES, params.get('ex')) ? params.get('ex') : null;
   if (fault) {
     const d = clone(PANEL_EXAMPLES[fault.ex]);
-    board.load(fault.mutate ? fault.mutate(d) : d);
+    board.load(fault.mutate ? fault.mutate(d) : d, true);
     fault.setup(board);
     showFault(params.get('fault'), fault);
   } else if (exName && params.get('task') === '1') showTask(exName);
-  else if (exName) board.load(clone(PANEL_EXAMPLES[exName]));
+  else if (exName) board.load(clone(PANEL_EXAMPLES[exName]), true);
   else {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('builder-panel')); } catch {}
     board.load(saved && Array.isArray(saved.parts) ? saved : clone(PANEL_EXAMPLES['تشغيل مباشر DOL']));
+    // a ready panel nobody has moved gets the new layout; a panel the student laid out stays as it is
+    const stock = Object.values(PANEL_EXAMPLES).some(x => board.parts.every(p => x.parts.some(q => q.id === p.id && q.x === p.x && q.y === p.y)));
+    if (stock) board.arrange();
   }
   let refName = exName;
   renderProps(null);
@@ -125,7 +126,7 @@
   // Design exercise: the power circuit is ready; the student wires the control circuit and the checker explains mistakes.
   function showTask(name) {
     const ref = PANEL_EXAMPLES[name];
-    board.load(PanelCheck.task(ref));
+    board.load(PanelCheck.task(ref), ref.wires);
     const box = $('#faultBox'); box.hidden = false;
     box.innerHTML = `<h3>📐 تمرين تصميم: ${name}</h3><p>دائرة القدرة موصولة. صمّم ووصّل <b>دائرة التحكم</b> بنفسك (الأحمر للتحكم والأزرق للنيوترال)، ثم اضغط «تحقق».</p>
       <div class="row"><button class="btn sm pri" id="tCheck">تحقق</button><button class="btn sm" id="tHint">💡 تلميح</button><button class="btn sm" id="tSol">عرض الحل</button></div>
@@ -145,7 +146,7 @@
       const r = PanelCheck(ref, board.wires), x = r.wrong[0] || r.missing[0];
       say(x ? '💡 ' + x.text : '✅ لا أخطاء. اضغط «تحقق».', x ? '' : 'ok');
     };
-    $('#tSol').onclick = () => { if (confirm('تحميل الحل الكامل؟ ستفقد توصيلاتك.')) { board.load(clone(ref)); say('هذا هو الحل. ادرس كل سلك: لماذا هو هنا؟', ''); } };
+    $('#tSol').onclick = () => { if (confirm('تحميل الحل الكامل؟ ستفقد توصيلاتك.')) { board.load(clone(ref), true); say('هذا هو الحل. ادرس كل سلك: لماذا هو هنا؟', ''); } };
   }
 
   function showFault(id, f) {

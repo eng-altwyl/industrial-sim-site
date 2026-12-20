@@ -14,7 +14,7 @@
 
   const board = WireBoard({
     svg: $('#wiring'), types: TY, editable: false, ortho: true, lane: 5, stub: 16,
-    background: '<rect x="5" y="5" width="1050" height="630" rx="12" fill="#a3aebf"/>',
+    plate: true,
     onChange: () => { localStorage.setItem('plclab-w-' + key(), JSON.stringify(board.wires)); last = null; renderGuide(); renderKit(); },
   });
   $('#colors').innerHTML = Object.entries(COL).map(([k, c]) => `<button class="wc ${c === board.color ? 'on' : ''}" title="${NAME[k]}" data-c="${c}" style="--c:${c}"></button>`).join('');
@@ -26,7 +26,7 @@
     let w = []; try { w = JSON.parse(localStorage.getItem('plclab-w-' + key())) || []; } catch {}
     const ids = new Set(partsOf());
     w = w.filter(x => x && ids.has(String(x.a).split('.')[0]) && ids.has(String(x.b).split('.')[0]));
-    board.load({ parts: partsOf().map(id => { const [type, x, y, props] = L.LAYOUT[id]; return { id, type, x, y, props }; }), wires: w });
+    board.load({ parts: partsOf().map(id => { const [type, x, y, props] = L.LAYOUT[id]; return { id, type, x, y, props }; }), wires: w }, stepsOf().map(([a, b]) => ({ a, b })));
     editor = LadderEditor({ el: $('#editor'), key: 'plclab-prog-' + key(), labels: Object.fromEntries(pj.io.map(([a, d, t]) => [a, `${d} ${t}`])),
       groups: [['المداخل I', Electric.PLC_IO.IN], ['المخارج Q', Electric.PLC_IO.OUT], ['ذاكرة M', ['M0.0', 'M0.1', 'M0.2', 'M0.3', 'M0.4', 'M0.5', 'M0.6', 'M0.7']], ['مؤقتات T', ['T1', 'T2', 'T3', 'T4']], ['عدادات C', ['C1', 'C2']]], kit: false, onView: () => renderKit() });
     $('#btnSol').hidden = true; $('#result').innerHTML = '';

@@ -3,8 +3,6 @@
   const TY = Electric.TYPES, SOL = PANEL_EXAMPLES['تشغيل مباشر DOL'];
   const clone = o => JSON.parse(JSON.stringify(o));
   const COLORS = [['#8b4513', 'بني L1'], ['#1f2937', 'أسود L2'], ['#6b7280', 'رمادي L3'], ['#dc2626', 'أحمر تحكم'], ['#2563eb', 'أزرق نيوترال'], ['#16a34a', 'أخضر/أصفر أرضي']];
-  const BG = `<rect x="10" y="10" width="980" height="660" rx="12" fill="#a3aebf"/>` +
-    [120, 290, 460].map(y => `<rect x="20" y="${y + 52}" width="960" height="16" fill="#d7dde5" stroke="#7b8796"/>`).join('');
   const msgEl = $('#msg');
   const say = (m, cls = '') => { msgEl.textContent = m; msgEl.className = 'msg ' + cls; };
   const logEl = $('#log');
@@ -12,7 +10,7 @@
   let solved = null;
 
   const board = WireBoard({
-    svg: $('#panel'), types: TY, editable: true, background: BG, ortho: true, lane: 5, stub: 16,
+    svg: $('#panel'), types: TY, editable: true, plate: true, ortho: true, lane: 5, stub: 16,
     onChange: () => localStorage.setItem('classic-wires2', JSON.stringify(board.wires)),
     onMeter: (id, tool) => meter(id, tool),
     onWhy: p => solved && whyNot(board, solved.P, p).forEach(m => log('🔎 ' + m, 'info')),
@@ -28,11 +26,11 @@
   const meter = Instruments(board, () => solved, (d, info) => { $('#lcd').textContent = d; $('#meterInfo').textContent = info; });
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem('classic-wires2')) || []; } catch {}
-  board.load({ parts: clone(SOL.parts), wires: Array.isArray(saved) ? saved : [] });
+  board.load({ parts: clone(SOL.parts), wires: Array.isArray(saved) ? saved : [] }, SOL.wires);
   const P = id => board.parts.find(p => p.id === id);
   Assistant(board, { el: $('#assist'), ref: () => SOL, P: () => solved && solved.P });
   // Save / open / export: the parts are fixed here, so a file brings back its wiring onto them.
-  SheetIO({ host: $('.page-title .row'), board, kind: 'classic', title: 'لوحة', many: 'لوحات', size: [1000, 680],
+  SheetIO({ host: $('.page-title .row'), board, kind: 'classic', title: 'لوحة', many: 'لوحات', size: board.size,
     onLoad: d => { board.load({ parts: board.save().parts, wires: Array.isArray(d.wires) ? d.wires : [] }); localStorage.setItem('classic-wires2', JSON.stringify(board.wires)); } });
   // Parts are fixed on this page: only wiring changes, so a drag or Delete must not move or remove them.
   board.remove = () => say('في هذه اللوحة القطع ثابتة؛ غيّر الأسلاك فقط. للتصميم الحر افتح باني اللوحات.', 'bad');
