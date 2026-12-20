@@ -130,18 +130,22 @@
     if (!X || !TY.contactor) return out;
     const f = nets(board.wires, board.labels), used = new Set(board.wires.flatMap(w => [w.a, w.b])); Object.keys(board.labels || {}).forEach(k => used.add(k));
     const t = (p, n) => p.id + '.' + n, net = x => f(x), ph = PH.map(n => net(t(X, n))), N = net(t(X, 'N')), PE = net(t(X, 'PE'));
-    const add = (id, title, think, hint, fix) => out.push({ id: 'd' + id, title, think, hint, fix });
+    const add = (id, title, think, hint, fix, go, seq) => out.push({ id: 'd' + id, title, think, hint, fix, go, seq });
+    // Moves that repair it, for the guide on the board (js/guide.js): pick the part, type its setting, move its return wire.
+    const pick = p => ({ act: 'tap', at: ['part:' + p.id], sel: p.id, need: '#props', say: `اضغط ${p.id} لتفتح خصائصه.` });
+    const set = (k, v, say) => ({ act: 'set', at: [`#props [data-p="${k}"]${k === 'Ir' ? ', #ir' : ''}`], need: k === 'Ir' ? '' : '#props', val: v, say });
+    const toN = x => { const w = board.wires.find(w => (w.a === x && w.b !== t(X, 'N')) || (w.b === x && w.a !== t(X, 'N'))); return [...(w ? [{ act: 'cut', a: w.a, b: w.b }] : []), { act: 'wire', a: t(X, 'N'), b: x, c: COL.N }]; };
     const live = board.parts.some(p => TY[p.type].breaker && p.st && p.st.on);
     // 1. coils, lamps and fans return to neutral, never to a phase or to earth
     const ret = [...['contactor', 'relay', 'timer', 'timerOff'].flatMap(k => by(k).map(p => [p, 'A2', 'A1', 'ملف'])), ...['lamp', 'buzzer'].flatMap(k => by(k).map(p => [p, 'X2', 'X1', 'طرف'])), ...by('fan').map(p => [p, 'N', 'L', 'طرف'])];
     ret.forEach(([p, r, a, w]) => {
       const n = net(t(p, r)), two = ph.includes(n) && ph.includes(net(t(p, a))) && net(t(p, a)) !== n;
       if (ph.includes(n)) add('ph' + p.id, two ? `${w} ${p.id} بين فازين (400V)` : `${t(p, r)} موصول بفاز وليس بالنيوترال`, `${p.id} يعمل على 230V. بين أي نقطتين يجب أن يأخذ جهده؟`,
-        `الفاز يدخل من ${a} عبر الأزرار والتلامسات، و${r} يرجع إلى النيوترال. بين فازين يصبح الجهد 400V فيحترق الملف أو اللمبة.`, `انقل سلك ${t(p, r)} من الفاز إلى ${t(X, 'N')}.`);
-      else if (n === PE) add('pe' + p.id, `${t(p, r)} موصول بالأرضي`, 'هل الأرضي موصل يحمل تيار التشغيل؟', 'الأرضي للحماية فقط ولا يحمل تيار الأحمال. تيار الرجوع مكانه النيوترال، وإلا فصل قاطع التسرب أو صار هيكل اللوحة خطراً.', `انقل سلك ${t(p, r)} إلى ${t(X, 'N')}.`);
+        `الفاز يدخل من ${a} عبر الأزرار والتلامسات، و${r} يرجع إلى النيوترال. بين فازين يصبح الجهد 400V فيحترق الملف أو اللمبة.`, `انقل سلك ${t(p, r)} من الفاز إلى ${t(X, 'N')}.`, toN(t(p, r)), true);
+      else if (n === PE) add('pe' + p.id, `${t(p, r)} موصول بالأرضي`, 'هل الأرضي موصل يحمل تيار التشغيل؟', 'الأرضي للحماية فقط ولا يحمل تيار الأحمال. تيار الرجوع مكانه النيوترال، وإلا فصل قاطع التسرب أو صار هيكل اللوحة خطراً.', `انقل سلك ${t(p, r)} إلى ${t(X, 'N')}.`, toN(t(p, r)), true);
     });
     // 2. neutral and earth joined inside the panel
-    if (N === PE) add('npe', 'النيوترال موصول بالأرضي داخل اللوحة', 'ما الفرق بين وظيفة N ووظيفة PE؟', 'N يحمل تيار الرجوع، و PE يبقى بلا تيار ليحميك. ربطهما في اللوحة يجعل تيار الرجوع يمر في الهياكل ويُفصل قاطع التسرب.', 'احذف السلك الذي يربط N مع PE.');
+    if (N === PE) add('npe', 'النيوترال موصول بالأرضي داخل اللوحة', 'ما الفرق بين وظيفة N ووظيفة PE؟', 'N يحمل تيار الرجوع، و PE يبقى بلا تيار ليحميك. ربطهما في اللوحة يجعل تيار الرجوع يمر في الهياكل ويُفصل قاطع التسرب.', 'احذف السلك الذي يربط N مع PE.', ((w = board.wires.find(x => { const g = nets(board.wires.filter(y => y !== x), board.labels); return g(t(X, 'N')) !== g(t(X, 'PE')); })) => w && [{ act: 'cut', a: w.a, b: w.b }])());
     const M = [...by('motor3'), ...by('motor6')], mt = m => (m.type === 'motor6' ? ['U1', 'V1', 'W1'] : ['U', 'V', 'W']).map(n => t(m, n));
     const K = by('contactor'), th = [...by('overload'), ...by('mpcb')];
     const outs = p => ['2', '4', '6'].map(n => net(t(p, n))), ins = p => ['1', '3', '5'].map(n => net(t(p, n)));
@@ -149,26 +153,26 @@
       const mn = mt(m).map(net), In = +((m.props || {}).kW || 0) * KW_A * (m.type === 'motor6' ? 1 / Math.sqrt(3) : 1); // star-delta: the parts carry the winding current In/√3
       // 3. the motor fed straight from the supply or its breaker, skipping the contactor
       if (K.length && mn.some(n => ph.includes(n) || by('mcb3').some(q => outs(q).includes(n))))
-        add('by' + m.id, `${m.id} موصول بالتغذية مباشرة بدون الكونتاكتور`, 'إذا رفعت القاطع الآن، من سيوقف المحرك؟', 'أطراف المحرك تأخذ الأوجه من الكونتاكتور (أو الأوفرلود بعده)، لا من القاطع أو التغذية. هكذا يشتغل المحرك فور رفع القاطع ولا تتحكم فيه الأزرار.', `انقل أسلاك أطراف ${m.id} إلى مخارج الكونتاكتور 2-4-6 أو مخارج الأوفرلود.`);
+        add('by' + m.id, `${m.id} موصول بالتغذية مباشرة بدون الكونتاكتور`, 'إذا رفعت القاطع الآن، من سيوقف المحرك؟', 'أطراف المحرك تأخذ الأوجه من الكونتاكتور (أو الأوفرلود بعده)، لا من القاطع أو التغذية. هكذا يشتغل المحرك فور رفع القاطع ولا تتحكم فيه الأزرار.', `انقل أسلاك أطراف ${m.id} إلى مخارج الكونتاكتور 2-4-6 أو مخارج الأوفرلود.`, [{ act: 'look', at: [...mt(m), ...['2', '4', '6'].map(n => t(th[0] || K[0], n))].map(x => 'term:' + x), say: `أطراف ${m.id} تأتي من هنا: مخرج ${(th[0] || K[0]).id} على الأطراف 2 و4 و6.` }]);
       // 4. switched on without earth
-      if (live && mt(m).every(x => used.has(x)) && !used.has(t(m, 'PE'))) add('ear' + m.id, `${m.id} بدون أرضي والتغذية مرفوعة`, 'لو لامس سلك الفاز هيكل المحرك، أين يذهب التيار؟', 'بدون PE يصبح الهيكل على جهد الفاز ويمر التيار في جسم من يلمسه. الأرضي يحوّله إلى خطأ يفصله القاطع.', `افصل القاطع ثم وصّل ${t(X, 'PE')} مع ${t(m, 'PE')}.`);
+      if (live && mt(m).every(x => used.has(x)) && !used.has(t(m, 'PE'))) add('ear' + m.id, `${m.id} بدون أرضي والتغذية مرفوعة`, 'لو لامس سلك الفاز هيكل المحرك، أين يذهب التيار؟', 'بدون PE يصبح الهيكل على جهد الفاز ويمر التيار في جسم من يلمسه. الأرضي يحوّله إلى خطأ يفصله القاطع.', `افصل القاطع ثم وصّل ${t(X, 'PE')} مع ${t(m, 'PE')}.`, [{ act: 'wire', a: t(X, 'PE'), b: t(m, 'PE'), c: COL.PE }]);
       if (!In) return;
       // 5. protection set far from the motor's rated current
       th.filter(p => outs(p).some(n => mn.includes(n))).forEach(p => {
         const Ir = +(p.props || {}).Ir; if (!Ir) return;
-        if (Ir > In * 1.25) add('irh' + p.id, `ضبط ${p.id} أعلى من تيار ${m.id}`, `تيار ${m.id} المقنن حوالي ${In.toFixed(1)}A، والضبط ${Ir}A. متى سيفصل عند الحمل الزائد؟`, 'الأوفرلود يُضبط على تيار لوحة المحرك (In). ضبط أعلى بكثير يترك الملفات تسخن حتى تحترق دون فصل.', `اضبط Ir في ${p.id} قريباً من ${In.toFixed(1)}A.`);
-        else if (Ir < In * 0.9) add('irl' + p.id, `ضبط ${p.id} أقل من تيار ${m.id}`, `تيار ${m.id} المقنن حوالي ${In.toFixed(1)}A، والضبط ${Ir}A. ماذا سيحدث عند الحمل الكامل؟`, 'ضبط أقل من In يجعل الأوفرلود يفصل والمحرك يعمل بحمله الطبيعي.', `اضبط Ir في ${p.id} قريباً من ${In.toFixed(1)}A، وإذا خرج عن مداه فاختر أوفرلود بمدى أكبر.`);
+        if (Ir > In * 1.25) add('irh' + p.id, `ضبط ${p.id} أعلى من تيار ${m.id}`, `تيار ${m.id} المقنن حوالي ${In.toFixed(1)}A، والضبط ${Ir}A. متى سيفصل عند الحمل الزائد؟`, 'الأوفرلود يُضبط على تيار لوحة المحرك (In). ضبط أعلى بكثير يترك الملفات تسخن حتى تحترق دون فصل.', `اضبط Ir في ${p.id} قريباً من ${In.toFixed(1)}A.`, [pick(p), ...(+p.props.max < In ? [set('max', Math.ceil(In * 1.2), `مدى الأوفرلود لا يصل إلى ${In.toFixed(1)}A. وسّع نهاية المدى إلى ${Math.ceil(In * 1.2)} ثم اضغط Enter.`)] : []), ...(+p.props.min > In ? [set('min', +(In * 0.7).toFixed(1), `خفّض بداية المدى إلى ${(In * 0.7).toFixed(1)} ثم اضغط Enter.`)] : []), set('Ir', +In.toFixed(1), `اكتب ${In.toFixed(1)} في «ضبط Ir» ثم اضغط Enter.`)]);
+        else if (Ir < In * 0.9) add('irl' + p.id, `ضبط ${p.id} أقل من تيار ${m.id}`, `تيار ${m.id} المقنن حوالي ${In.toFixed(1)}A، والضبط ${Ir}A. ماذا سيحدث عند الحمل الكامل؟`, 'ضبط أقل من In يجعل الأوفرلود يفصل والمحرك يعمل بحمله الطبيعي.', `اضبط Ir في ${p.id} قريباً من ${In.toFixed(1)}A، وإذا خرج عن مداه فاختر أوفرلود بمدى أكبر.`, [pick(p), ...(+p.props.max < In ? [set('max', Math.ceil(In * 1.2), `مدى الأوفرلود لا يصل إلى ${In.toFixed(1)}A. وسّع نهاية المدى إلى ${Math.ceil(In * 1.2)} ثم اضغط Enter.`)] : []), ...(+p.props.min > In ? [set('min', +(In * 0.7).toFixed(1), `خفّض بداية المدى إلى ${(In * 0.7).toFixed(1)} ثم اضغط Enter.`)] : []), set('Ir', +In.toFixed(1), `اكتب ${In.toFixed(1)} في «ضبط Ir» ثم اضغط Enter.`)]);
       });
       // 6. a contactor smaller than the motor
       const up = [...mn, ...th.filter(p => outs(p).some(n => mn.includes(n))).flatMap(ins)]; // the contactor feeds the motor directly or through the overload
-      K.filter(k => outs(k).some(n => up.includes(n)) && +(k.props || {}).rating && +k.props.rating < In * 0.95).forEach(k => add('kr' + k.id, `${k.id} أصغر من تيار ${m.id}`, `الكونتاكتور ${k.props.rating}A والمحرك حوالي ${In.toFixed(1)}A. ماذا يحدث لتلامساته؟`, 'تيار أكبر من مقنن التلامسات يسخّنها حتى تلتحم، فلا يتوقف المحرك عند الإيقاف.', `اختر كونتاكتوراً مقننه (AC-3) ${Math.ceil(In)}A أو أكثر.`));
+      K.filter(k => outs(k).some(n => up.includes(n)) && +(k.props || {}).rating && +k.props.rating < In * 0.95).forEach(k => add('kr' + k.id, `${k.id} أصغر من تيار ${m.id}`, `الكونتاكتور ${k.props.rating}A والمحرك حوالي ${In.toFixed(1)}A. ماذا يحدث لتلامساته؟`, 'تيار أكبر من مقنن التلامسات يسخّنها حتى تلتحم، فلا يتوقف المحرك عند الإيقاف.', `اختر كونتاكتوراً مقننه (AC-3) ${Math.ceil(In)}A أو أكثر.`, [pick(k), set('rating', [9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 115, 125].find(r => r >= In) || 125, `اكتب المقنن المناسب (AC-3): ${[9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 115, 125].find(r => r >= In) || 125}A ثم اضغط Enter.`)]));
     });
     // 7. two contactors on the same input and output points (reversing) without an interlock: both on = short circuit.
     // An unwired terminal is its own net, so sharing a net means a real wire.
     const share = (x, y) => x.some(n => y.includes(n));
     K.forEach((a, i) => K.slice(i + 1).forEach(b => {
       if (share(ins(a), ins(b)) && share(outs(a), outs(b)) && ![a, b].some(k => used.has(t(k, '21')) || used.has(t(k, '22'))))
-        add('il' + a.id + b.id, `${a.id} و ${b.id} بدون تعشيق`, `ماذا يحدث إذا عمل ${a.id} و ${b.id} في نفس اللحظة؟`, 'في عكس الاتجاه يبدّل أحدهما فازين، فإذا عملا معاً صار قصراً بين الأوجه. التعشيق تلامس 21-22 من كل كونتاكتور قبل ملف الآخر.', `ضع ${t(a, '21')}-22 على التوالي قبل ${t(b, 'A1')}، و ${t(b, '21')}-22 قبل ${t(a, 'A1')}.`);
+        add('il' + a.id + b.id, `${a.id} و ${b.id} بدون تعشيق`, `ماذا يحدث إذا عمل ${a.id} و ${b.id} في نفس اللحظة؟`, 'في عكس الاتجاه يبدّل أحدهما فازين، فإذا عملا معاً صار قصراً بين الأوجه. التعشيق تلامس 21-22 من كل كونتاكتور قبل ملف الآخر.', `ضع ${t(a, '21')}-22 على التوالي قبل ${t(b, 'A1')}، و ${t(b, '21')}-22 قبل ${t(a, 'A1')}.`, [{ act: 'look', at: [t(a, '21'), t(a, '22'), t(b, 'A1')].map(x => 'term:' + x), say: `مرّر طريق ملف ${b.id} عبر التلامس المغلق ${t(a, '21')}-22.` }, { act: 'look', at: [t(b, '21'), t(b, '22'), t(a, 'A1')].map(x => 'term:' + x), say: `ومرّر طريق ملف ${a.id} عبر ${t(b, '21')}-22. الآن لا يعمل الاثنان معاً.` }]);
     }));
     return out;
   }
@@ -205,14 +209,17 @@
   // Rotation: one direction only and it is reversed, or two contactors that should reverse it turn it the same way.
   function rotationIssues(board) {
     const D = motorDirs(board), out = [];
+    // swap the wires on terminals x and y: take both off, then put each on the other's place
+    const swap = (x, y) => { const at = p => board.wires.find(w => w.a === p || w.b === p), u = at(x), v = at(y), far = (w, p) => (w.a === p ? w.b : w.a);
+      return u && v && u !== v ? [{ act: 'cut', a: u.a, b: u.b }, { act: 'cut', a: v.a, b: v.b }, { act: 'wire', a: far(u, x), b: y, c: u.c }, { act: 'wire', a: far(v, y), b: x, c: v.c }] : undefined; };
     [...new Set(D.map(d => d.m))].forEach(m => {
       const L = D.filter(d => d.m === m), six = L[0].U === 'U1', t = n => `${m}.${n}${six ? '1' : ''}`;
       if (L.length === 1 && L[0].dir < 0) out.push({ id: 'rev' + m, title: `${m} سيدور عكس الاتجاه`, think: `بأي ترتيب تصل L1 و L2 و L3 إلى ${t('U')} و ${t('V')} و ${t('W')}؟`,
         hint: 'تبديل أي فازين بين التغذية والمحرك يعكس الدوران. هذا يتلف المضخات والضواغط والمراوح التي لها اتجاه واحد. إذا كان العكس مقصوداً فتجاهل التنبيه.',
-        fix: `تتبّع الأوجه من التغذية حتى المحرك، وأرجع الترتيب: L1 إلى ${t('U')}، L2 إلى ${t('V')}، L3 إلى ${t('W')}. أسهل طريقة: بدّل سلكين عند أطراف المحرك.` });
+        fix: `تتبّع الأوجه من التغذية حتى المحرك، وأرجع الترتيب: L1 إلى ${t('U')}، L2 إلى ${t('V')}، L3 إلى ${t('W')}. أسهل طريقة: بدّل سلكين عند أطراف المحرك.`, go: swap(t('U'), t('V')), seq: true });
       if (L.length > 1 && L.every(d => d.dir === L[0].dir)) out.push({ id: 'same' + m, title: `${L.map(d => d.k).join(' و ')} يديران ${m} في نفس الاتجاه`, think: `إذا عمل ${L[1].k} بدل ${L[0].k}، ما الذي يتغير في ترتيب الأوجه عند ${m}؟`,
         hint: 'كونتاكتور العكس يجب أن يبدّل فازين (مثلاً L1 مع L3) بين مدخله ومخرجه. إذا وصل الأوجه بنفس الترتيب فلن ينعكس المحرك أبداً.',
-        fix: `بدّل سلكين من الثلاثة في مدخل ${L[1].k} (مثل الطرف 1 مع الطرف 5).` });
+        fix: `بدّل سلكين من الثلاثة في مدخل ${L[1].k} (مثل الطرف 1 مع الطرف 5).`, go: swap(L[1].k + '.1', L[1].k + '.5'), seq: true });
     });
     return out;
   }
@@ -234,20 +241,23 @@
       return [k, { keep, to, from, nw: pair(nw.a, nw.b) }];
     }).filter(Boolean));
     const mvIssue = (k, m, why, kept) => ({ id: (kept ? 'mv' : 'mvn') + k, note: !kept, title: `نقلت السلك من ${m.from} إلى ${m.to}`,
+      pair: pair(m.keep, m.from), seq: true, go: [{ act: 'cut', a: m.keep, b: m.to }, { act: 'wire', a: m.keep, b: m.from }],
       think: `السلك الخارج من ${m.keep} كان يصل إلى ${m.from}. ماذا كان يعمل هناك، وماذا سيعمل الآن عند ${m.to}؟`,
       hint: why || (kept ? 'هذا السلك جزء من طريق التيار في الدائرة.' : 'إذا كان النقل تصحيحاً مقصوداً فلا شيء عليك. وإن لم يكن فأرجعه.'), fix: `أرجع السلك من ${m.to} إلى ${m.from}${kept ? '' : ' إن لم يكن النقل مقصوداً'}.` });
     const lost = gone.map(s => {
       const k = pair(s.a, s.b), m = moves.get(k);
       if (m) { moved.push(m.nw); return mvIssue(k, m, s.why, true); }
-      return { id: 'miss' + k, title: `سلك ناقص بين ${s.a} و ${s.b}`, think: `ما الذي يتوقف عن العمل إذا لم يصل التيار من ${s.a} إلى ${s.b}؟`, hint: s.why || 'هذا السلك جزء من طريق التيار في الدائرة.', fix: `وصّل ${s.a} مع ${s.b}.` };
+      return { id: 'miss' + k, pair: k, go: [{ act: 'wire', a: s.a, b: s.b, c: s.c }], title: `سلك ناقص بين ${s.a} و ${s.b}`, think: `ما الذي يتوقف عن العمل إذا لم يصل التيار من ${s.a} إلى ${s.b}؟`, hint: s.why || 'هذا السلك جزء من طريق التيار في الدائرة.', fix: `وصّل ${s.a} مع ${s.b}.` };
     });
     moves.forEach((m, k) => { if (!lost.some(i => i.id === 'mv' + k) && now - T.get(k) < 90000) { moved.push(m.nw); lost.push(mvIssue(k, m, '', false)); } });
-    const out = lost.concat(S.filter(s => (s.kind === 'cut' && !moved.includes(pair(s.a, s.b))) || s.kind === 'fault').map(s => ({ id: s.kind + (s.a || s.part) + (s.b || ''), title: s.kind === 'cut' ? `سلك في غير مكانه عند ${s.a}` : s.text,
+    const out = lost.concat(S.filter(s => (s.kind === 'cut' && !moved.includes(pair(s.a, s.b))) || s.kind === 'fault').map(s => ({ id: s.kind + (s.a || s.part) + (s.b || ''), pair: s.a ? pair(s.a, s.b) : '', go: s.kind === 'cut' ? [{ act: 'cut', a: s.a, b: s.b }] : [{ act: 'look', at: ['part:' + s.part], say: s.why }, { act: 'tap', at: ['#btnReset'], say: 'اضغط «إعادة ضبط الأعطال» لتبديل القطعة التالفة.' }], title: s.kind === 'cut' ? `سلك في غير مكانه عند ${s.a}` : s.text,
       think: s.kind === 'cut' ? `تتبّع السلك بين ${s.a} و ${s.b}: من أي جهد يبدأ، وإلى أين يجب أن يصل؟` : 'ما الجهد أو التيار الذي تحمّلته هذه القطعة؟ وهل يطابق ما كُتب عليها؟', hint: s.why, fix: s.kind === 'cut' ? s.text + '.' : 'أعد ضبط الأعطال، ثم قِس الجهد قبل التشغيل وصحّح السبب.' })));
     const up =board.parts.filter(p => board.types[p.type].breaker);
-    board.parts.filter(p => p.st.trip).forEach(p => out.push({ id: 'trip' + p.id, title: `${p.id} فصل`, think: `لماذا يفصل ${p.id}: تيار كبير فجأة، أم حمل زائد مع الوقت؟`, hint: board.types[p.type].breaker ? 'الفصل الفوري يعني قصراً أو تيار بدء أعلى من منحنى القاطع.' : 'الأوفرلود يفصل عند تيار أعلى من Ir لمدة، أو عند فقد فاز.', fix: 'قِس تيار المحرك بالكلامب وقارنه بالضبط، وافحص الأسلاك بالأوميتر والتغذية مفصولة، ثم أعد الضبط.' }));
+    board.parts.filter(p => p.st.trip).forEach(p => out.push({ id: 'trip' + p.id, title: `${p.id} فصل`, think: `لماذا يفصل ${p.id}: تيار كبير فجأة، أم حمل زائد مع الوقت؟`, hint: board.types[p.type].breaker ? 'الفصل الفوري يعني قصراً أو تيار بدء أعلى من منحنى القاطع.' : 'الأوفرلود يفصل عند تيار أعلى من Ir لمدة، أو عند فقد فاز.', fix: 'قِس تيار المحرك بالكلامب وقارنه بالضبط، وافحص الأسلاك بالأوميتر والتغذية مفصولة، ثم أعد الضبط.',
+      go: [{ act: 'look', at: ['part:' + p.id], say: `${p.id} فصل ليحمي الدائرة. لا تُعِد رفعه قبل أن تعرف السبب.` }, { act: 'tap', at: ['#tools [data-tool="clamp"]'], on: true, say: 'اختر الكلامب لتقيس تيار المحرك.' }, { act: 'look', at: board.parts.filter(m => board.types[m.type].motor).map(m => 'part:' + m.id), say: `قارن تيار المحرك بضبط ${p.id}، وافحص أن الأوجه الثلاثة تصل إليه.` }, { act: 'tap', at: [`[data-po="${p.id}"]`, `.wb-part[data-id="${p.id}"] [data-ctl]`].slice(0, 1), say: `بعد إصلاح السبب أعد ${p.id} إلى وضعه.` }] }));
     out.push(...designIssues(board), ...rotationIssues(board));
-    if (!out.length && up.length && up.every(p => p.st.on)) board.parts.filter(p => p.st.mode === 'single').forEach(p => out.push({ id: 'single' + p.id, title: `${p.id} يعمل على فازين`, think: 'كم فازاً يصل إلى أطراف المحرك؟ وكيف تتأكد؟', hint: 'الفولتميتر بين كل طرفين: يجب 400V ثلاث مرات.', fix: 'ابدأ من المحرك وارجع إلى القاطع، وأصلح الطرف الذي يختفي عنده الجهد.' }));
+    if (!out.length && up.length && up.every(p => p.st.on)) board.parts.filter(p => p.st.mode === 'single').forEach(p => out.push({ id: 'single' + p.id, title: `${p.id} يعمل على فازين`, think: 'كم فازاً يصل إلى أطراف المحرك؟ وكيف تتأكد؟', hint: 'الفولتميتر بين كل طرفين: يجب 400V ثلاث مرات.', fix: 'ابدأ من المحرك وارجع إلى القاطع، وأصلح الطرف الذي يختفي عنده الجهد.',
+      go: [{ act: 'look', at: ['U', 'V', 'W', 'U1', 'V1', 'W1'].map(n => `term:${p.id}.${n}`), say: 'قِس بالفولتميتر بين كل طرفين من هذه: يجب 400V ثلاث مرات.' }, { act: 'look', at: board.parts.filter(q => /overload|contactor|mcb3|mpcb/.test(q.type)).map(q => 'part:' + q.id), say: 'ارجع من المحرك إلى القاطع قطعة بعد قطعة. المكان الذي يظهر فيه الجهد بعد أن كان غائباً هو مكان القطع.' }] }));
     return out;
   };
 
@@ -274,7 +284,7 @@
       el.innerHTML = `<div class="as-h"><h3>🔌 مساعد التوصيل</h3><button type="button" class="btn sm" data-as="toggle">${on ? 'إخفاء' : 'ساعدني'}</button></div>` + (!on ? '<p class="muted">يقرأ دائرتك ويرشدك خطوة بخطوة.</p>'
         : !cur ? `<p>✅ لا خطوات متبقية.</p>${skip.size ? '<button type="button" class="btn sm" data-as="all">أظهر ما تخطيته</button>' : ''}`
         : `<div class="as-step"><span>${ic[cur.kind]}</span><div><b>${esc(veil ? 'في دائرتك سلك يحتاج مراجعة' : cur.text)}</b><p>${esc(veil ? 'تتبّع طريق الفاز من القاطع إلى كل قطعة حتى النيوترال. أي سلك يوصل نقطتين لا يجب أن تلتقيا؟' : cur.why || '')}</p></div></div>
-          <div class="row">${cur.kind === 'wire' ? '<button type="button" class="btn sm pri" data-as="do">وصّلها لي</button>' : veil ? '<button type="button" class="btn sm" data-as="veil">أظهره لي</button>' : cur.kind === 'cut' ? '<button type="button" class="btn sm pri" data-as="do">احذفه لي</button>' : ''}${cur.kind === 'done' ? '' : '<button type="button" class="btn sm" data-as="skip">تخطَّ</button>'}</div>
+          <div class="row">${cur.kind === 'wire' ? '<button type="button" class="btn sm pri" data-as="do">وصّلها لي</button>' : veil ? '<button type="button" class="btn sm" data-as="veil">أظهره لي</button>' : cur.kind === 'cut' ? '<button type="button" class="btn sm pri" data-as="do">احذفه لي</button>' : ''}${cur.kind === 'done' ? '' : '<button type="button" class="btn sm" data-as="skip">تخطَّ</button><button type="button" class="btn sm as-film" data-guide="solve">🎬 علّمني على الدائرة</button>'}</div>
           ${list.length > 1 && !veil ? `<details ${el.querySelector('details[open]') ? 'open' : ''}><summary>الخطوات التالية (${list.length - 1})</summary><ol>${list.slice(1, 13).map(s => `<li>${esc(s.text)}</li>`).join('')}</ol></details>` : ''}`);
     }
     el.addEventListener('click', e => {
@@ -286,6 +296,7 @@
       if (a.dataset.as === 'do' && s) { if (s.kind === 'wire') board.link(s.a, s.b, s.c); else if (s.wire) board.unlink(s.wire); }
       last = ''; paint();
     });
+    window.guideBoard = board; // js/guide.js zooms it on a phone
     const now = () => ({ ref: opts.ref ? opts.ref() : null, check: window.PanelCheck, P: opts.P ? opts.P() : null });
     (window.COACH ||= []).push(() => assistIssues(board, now()));
     window.assistNext = () => assistSteps(board, now()).filter(s => s.kind !== 'done')[0];

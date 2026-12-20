@@ -76,7 +76,7 @@
       el.innerHTML = `<div class="as-h"><h3>🔌 مساعد التوصيل</h3><button type="button" class="btn sm" data-vg="toggle">${on ? 'إخفاء' : 'ساعدني'}</button></div>` +
         (!on ? '<p class="muted">يضيء لك الطرفين التاليين على اللوحة خطوة بخطوة.</p>'
           : cur ? `<div class="as-step"><span>${cur.kind === 'cut' ? '✂' : '🔌'}</span><div><b>${esc(cur.text)}</b><p>${esc(cur.why)}</p>
-              <div class="row"><button type="button" class="btn sm pri" data-vg="do">${cur.kind === 'cut' ? 'احذفه لي' : 'وصّلها لي'}</button><small class="muted">الطرفان يومضان على اللوحة. ${r.steps.length > 1 ? `بعدها ${r.steps.length - 1} في هذه المرحلة.` : ''}</small></div></div></div>`
+              <div class="row"><button type="button" class="btn sm pri" data-vg="do">${cur.kind === 'cut' ? 'احذفه لي' : 'وصّلها لي'}</button><button type="button" class="btn sm as-film" data-guide="solve">🎬 علّمني على الدائرة</button><small class="muted">الطرفان يومضان على اللوحة. ${r.steps.length > 1 ? `بعدها ${r.steps.length - 1} في هذه المرحلة.` : ''}</small></div></div></div>`
           : '<p>✅ التوصيل كامل. ارفع ذراع Q1 ثم شغّل من لوحة الإنفيرتر.</p>') +
         (on ? r.notes.map(n => `<p class="vg-note">ℹ ${esc(n)}</p>`).join('') : '');
     }

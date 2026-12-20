@@ -31,6 +31,22 @@
       .sort((a, b) => b.s - b.d._n * 0.04 - (a.s - a.d._n * 0.04)) /* near ties: the shorter title is the more direct answer */.slice(0, n).map(x => x.d);
   }
   window.coachSearch = search;
+  // What a question about this page wants: 'solve' (teach me the problem in front of me), 'tour' (how do I use this page),
+  // { find } (a part to point at: an id such as K1, or a kind) or 'dead' (why does my circuit not work). Anything that names
+  // a subject of its own («كيف أحل مشكلة محرك يطن») returns null and is answered from the site's material.
+  const KINDS = [[/اوفرلود/, '[data-type="overload"]'], [/كونتاكتور/, '[data-type="contactor"]'], [/محرك|موتور/, '[data-type^="motor"]'], [/قاطع/, '[data-type^="mcb"],[data-type="mpcb"]'], [/زر.*ايقاف|طوار/, '[data-type="pbNC"],[data-type="estop"]'], [/زر/, '[data-type="pbNO"]'],
+    [/لمب/, '[data-type="lamp"]'], [/موقت/, '[data-type^="timer"]'], [/ريلي|ريلاي/, '[data-type="relay"]'], [/تغذي|مصدر/, '[data-type="supply"]'], [/plc/, '[data-type="plc"]'], [/انفيرتر|انفرتر/, '[data-type="drive"]'], [/اسطوان/, '[data-type^="pCyl"]'], [/صمام/, '[data-type^="pV"]']];
+  window.coachIntent = q => {
+    const s = strip(q).toLowerCase().replace(/[\u064b-\u0652\u0640؟?!.،,]/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(), W = s.split(' '), id = (/\b(x|q|k|ka|kt|f|m|s|b|h|xt|pl|u|r)\d{1,2}\b/.exec(s) || [])[0];
+    const only = re => W.every(w => re.test(w)); // nothing in the question but these words
+    if (/صفحه|الموقع|المحاكي|استخدم|استعمل/.test(s) && /كيف|شلون|اشرح|شرح|علمني/.test(s) && W.length < 8) return 'tour';
+    if (/حل|صلح|صحح|مشكل|خطا|غلط|ساعد|علم|خطوه/.test(s) && only(/^(كيف|شلون|وش|ايش|ما|هو|هي|ماهو|ماهي|وين|اين|لي|في|من|هنا|الان|الحين|ممكن|اريد|ابغي|ابي|لو|سمحت|علي|الدائره|اللوحه|دائرتي|توصيلي|عملي|هذ[اهي]|ذي|ذا|هاذي|دي|ت?ا?[حن]?حل(ها|ه|ي|هم)?|الحل|حل|[انتي]?صلح(ها|ه)?|[انتي]?صحح(ها|ه)?|ال?مشكل(ه|تي|ات)?|المشاكل|ال?خطا|ال?اخطاء|خطئي|ال?غلط|ساعدني|علمني|علميني|وريني|ارني|ال?خطوه|ال?خطوات|التاليه|بالخطوات|خطوه|خطوه)$/)) return 'solve';
+    if (/(^| )(وين|اين|فين|ارني|وريني|دلني|حدد|وظيفه|فائده|شغله|عمل|ايش|وش|ما|ماهو|ما هو|where)( |$)/.test(s) && W.length < 7) {
+      if (id) return { find: `[data-id="${id.toUpperCase()}"]` };
+      const k = /(^| )(وين|اين|فين|ارني|وريني|دلني|حدد|where)( |$)/.test(s) && KINDS.find(([re]) => re.test(s)); if (k) return { find: k[1] };
+    }
+    return /(^| )(ليش|لماذا|ليه|لا|ما|مو|مب)( |$)/.test(s) && /(يعمل|يشتغل|تعمل|تشتغل|شغال|شغاله|يدور|تضيء|يسحب)/.test(s) && W.length < 8 ? 'dead' : null;
+  };
 
   const base = (document.currentScript && document.currentScript.src || 'js/coach.js').replace(/coach\.js.*$/, '');
   const load = (n, apply) => new Promise(r => { const s = document.createElement('script'); s.src = base + n + '?v=2784'; if (apply) s.setAttribute('data-apply', ''); s.onload = s.onerror = r; document.body.appendChild(s); });
@@ -144,12 +160,14 @@
   }
   const dirs = () => { for (const w of [window, ...frames()]) if (w.assistDirs) try { return w.assistDirs(); } catch { /* still loading */ } return []; };
   const wiring = () => { for (const w of [window, ...frames()]) if (w.assistAll) try { return w.assistAll(); } catch { /* still loading */ } return []; };
+  const guides = () => [window, ...frames()].filter(w => { try { return w.Guide && w.Guide.items; } catch { return false; } });
+  const guiding = () => guides().some(w => w.Guide.on || w.Guide.soon); // js/guide.js is teaching on the board: stay quiet
   const nextStep = () => { for (const w of [window, ...frames()]) if (w.assistNext) { const s = w.assistNext(); if (s) return s; } return null; };
 
   function start() {
     const el = document.createElement('div'); el.className = 'ch';
     el.innerHTML = `<div class="ch-bub" hidden></div><section class="ch-box" hidden aria-label="المساعد الذكي"><header><b>🤖 المساعد الذكي</b><span><button type="button" class="ch-big" data-ch="big" aria-label="كبّر نافذة المساعد" title="كبّر النافذة">⌃</button> <button type="button" data-ch="x" aria-label="إغلاق">✕</button></span></header><div class="ch-body" aria-live="polite"></div>
-      <div class="ch-q"><button type="button" class="btn sm" data-ch="check">🔎 افحص عملي</button><button type="button" class="btn sm" data-ch="next">➡ ما الخطوة التالية؟</button><button type="button" class="btn sm" data-ch="quiz">🧠 اختبرني</button><button type="button" class="btn sm" data-ch="me">📊 تقدّمي</button></div>
+      <div class="ch-q"><button type="button" class="btn sm" data-ch="check">🔎 افحص عملي</button><button type="button" class="btn sm ch-teach" data-ch="teach">🎬 علّمني على الدائرة</button><button type="button" class="btn sm" data-ch="next">➡ ما الخطوة التالية؟</button><button type="button" class="btn sm" data-ch="quiz">🧠 اختبرني</button><button type="button" class="btn sm" data-ch="me">📊 تقدّمي</button></div>
       <form><input name="q" maxlength="200" autocomplete="off" placeholder="اسأل: لماذا يطنّ المحرك؟" aria-label="سؤالك"><button class="btn pri" type="submit">اسأل</button></form></section>
       <button type="button" class="ch-btn" data-ch="open" aria-label="المساعد الذكي" title="المساعد الذكي">🤖<i hidden></i></button>`;
     document.body.appendChild(el);
@@ -160,7 +178,7 @@
     const fit = () => box.classList.toggle('ch-compact', phone() && !big);
     const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; fit(); }; // mode 'watch': a new mistake replaces this text by itself
     const watched = () => [window, ...frames()].some(w => (w.COACH || []).length) || !!document.querySelector('#quiz');
-    const bubble = (t, b) => { if (!box.hidden) return; bub.innerHTML = `<p>${esc(t)}</p>${b ? `<button type="button" class="btn sm pri" data-ch="check">${esc(b)}</button>` : ''}<button type="button" class="linkish" data-ch="hush">إخفاء</button>`; bub.hidden = false; clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), 12000); };
+    const bubble = (t, b) => { if (!box.hidden || guiding()) return; bub.innerHTML = `<p>${esc(t)}</p>${b ? `<button type="button" class="btn sm pri" data-ch="check">${esc(b)}</button>` : ''}<button type="button" class="linkish" data-ch="hush">إخفاء</button>`; bub.hidden = false; clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), 12000); };
     // A page introduces itself (html it builds from its own data): the panel opens, explains, and closes by itself
     // unless the student is reading it (pointer or focus inside); «فهمت» closes it at once.
     window.coachShow = (html, ms = 25000, ok = '✓ فهمت، لنبدأ') => {
@@ -177,7 +195,7 @@
     const introUntil = window.coachIntro ? Date.now() + 12000 : 0;
     const guideOk = () => { for (const w of [window, ...frames()]) if (w.assistGuide) try { return w.assistGuide(); } catch { /* loading */ } return true; };
     function guide() {
-      if (hushed || !guideOk() || (Date.now() < introUntil && !box.hidden)) return;
+      if (guiding() || hushed || !guideOk() || (Date.now() < introUntil && !box.hidden)) return;
       if (!box.hidden && body.dataset.mode && body.dataset.mode !== 'guide' && body.dataset.mode !== 'watch') return; // the trainee asked something: leave the answer
       const L = issues().filter(x => !x.exercise && !x.secret && !x.note), W = wiring(), todo = W.filter(s => s.kind !== 'done');
       if (!L.length && !W.length) return;
@@ -192,7 +210,7 @@
       const sig = 's:' + st.kind + '|' + st.text; if (sig === gSig && !box.hidden) return;
       gSig = sig; box.hidden = false; bub.hidden = true;
       const ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', cut: '✂', fault: '🔥', warn: '⚠', done: '🎉' }[st.kind] || '•', k = gMax - todo.length + 1;
-      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}`
+      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}${FILM}`
         : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
       if (phone()) { fit(); if (todo.length) [400, 1500].forEach(ms => setTimeout(showTarget, ms)); } // the board marks the place a moment later
     }
@@ -210,6 +228,26 @@
       }
     };
     setTimeout(guide, 1500);
+    // The same problem taught on the board: where it is, a hand that shows the move, then the trainee does it (js/guide.js).
+    const FILM = '<button type="button" class="btn sm pri ch-film" data-ch="teach">🎬 شاهد الحل على الدائرة</button>';
+    function teach() {
+      const w = guides().find(w => w.Guide.items().length), g = w || guides().find(w => w.Guide.hasTour);
+      if (!g) return false; if (w) w.Guide.solve(); else g.Guide.tour(); box.hidden = true; bub.hidden = true; return true;
+    }
+    // Questions about what is on the screen are answered on the screen. -> html to show, true when the guide took over, or ''
+    function here(q) {
+      const i = window.coachIntent(q); if (!i) return '';
+      if (i === 'tour') return guides().some(w => w.Guide.hasTour && w.Guide.tour()) && ((box.hidden = true), true);
+      if (i === 'solve') return guides().some(w => w.Guide.items().length) ? teach() : watched() ? '<article><b>✅ لا أرى مشكلة في عملك الآن</b><p>شغّل الدائرة وجرّبها. إذا لم تعمل كما تتوقع فاكتب لي ما تراه، مثل: المحرك يطن ولا يدور.</p></article>' : '';
+      if (i === 'dead') { const x = issues().filter(x => !x.secret)[0], s = wiring().find(s => s.kind !== 'done'), t = x ? [x.title, x.hint] : s ? [s.text, s.why] : null;
+        return t ? `<article class="ch-here"><b>🔎 في دائرتك الآن: ${esc(t[0])}</b><p>${esc(t[1] || '').split('\n').join('<br>')}</p>${FILM}</article>` : ''; }
+      for (const w of guides()) {
+        const L = [...w.document.querySelectorAll('.wb-part')].filter(e => e.matches(i.find)).slice(0, 4); if (!L.length) continue;
+        const p = L[0], info = ((w.PartInfo || {}).sheets || {})[p.dataset.type] || {}, ids = L.map(e => e.dataset.id);
+        if (w.Guide.point(ids.map(x => 'part:' + x), ids.join(' و '), info.what || 'هذا مكانها في اللوحة.')) { box.hidden = true; return true; }
+      }
+      return '';
+    }
     // One problem at a time; each press reveals one step more, so the student can stop and think.
     function check() {
       const L = issues(), x = L[0];
@@ -222,7 +260,7 @@
       const k = level[x.id] || 0;
       say(`<small class="muted">${L.length === 1 ? 'لاحظت شيئاً واحداً:' : L.length === 2 ? 'لاحظت شيئين. نبدأ بالأول:' : `لاحظت ${L.length} ${L.length <= 10 ? 'أشياء' : 'شيئاً'}. نبدأ بالأول:`}</small>${k || !x.secret ? `<b class="ch-t">${esc(x.title)}</b>` : ''}<p>🤔 <span>${esc(x.think)}</span></p>` +
         (k > 0 ? `<p>💡 <span>${esc(x.hint)}</span></p>` : '') + (k > 1 ? `<p>🛠 <span>${esc(x.fix)}</span></p>` : '') +
-        (k < 2 ? `<button type="button" class="btn sm" data-ch="more">${k ? 'اعرض الحل' : 'أعطني تلميحاً'}</button>` : '<p class="muted">نفّذ الحل بنفسك، وسأتأكد منه.</p>'));
+        (k < 2 ? `<button type="button" class="btn sm" data-ch="more">${k ? 'اعرض الحل' : 'أعطني تلميحاً'}</button>` : '<p class="muted">نفّذ الحل بنفسك، وسأتأكد منه.</p>') + (x.secret && !x.go ? '' : FILM));
       body.dataset.id = x.id;
     }
     function ask() {
@@ -243,23 +281,25 @@
       box.hidden = false; bub.hidden = true; dot.hidden = true;
       if (c === 'open') return issues().length ? check() : body.innerHTML || say('<p>👋 <span>أنا معك في هذه الصفحة. أراقب ما تبنيه، وأساعدك تفكر في الخطأ قبل أن أعطيك الحل.</span></p><p class="muted">يعمل داخل متصفحك، ولا يرسل ما تكتبه إلى أي مكان.</p>', watched() ? 'watch' : '');
       if (c === 'check') return check();
+      if (c === 'teach') return teach() || say('<p>افتح أحد المحاكيات أو درساً، وسأعلّمك عليه خطوة بخطوة.</p><p><a href="builder.html">لوحة التوصيل ←</a></p>');
       if (c === 'more') { level[body.dataset.id] = (level[body.dataset.id] || 0) + 1; return check(); }
       if (c === 'quiz') return ask();
       if (c === 'me') { say('<p>جارٍ التحميل…</p>'); await knowledge(); return say(me()); }
       if (c === 'next') {
         const s = nextStep(), r = !s && window.COURSES && Progress.resume();
-        if (s) return say(`<b class="ch-t">${esc(s.text)}</b><p>${esc(s.why || '')}</p>`);
+        if (s) return say(`<b class="ch-t">${esc(s.text)}</b><p>${esc(s.why || '')}</p>${FILM}`);
         const on = document.querySelector('#steps button.on'), n = on && on.nextElementSibling;
         say(n ? `<p>${'أنهِ هذه الخطوة ثم انتقل إلى:'} <b>${esc(n.lastChild.textContent)}</b></p>` : r && r.lesson ? `<p><span>درسك التالي</span>: <b>${esc(r.lesson.title)}</b></p><a href="lesson.html?id=${encodeURIComponent(r.lesson.id)}&step=${r.step | 0}">افتح الدرس ←</a>` : '<p>اختر درساً من المسار، أو جرّب أحد المحاكيات.</p><a href="courses.html">المسار ←</a>');
       }
     });
     el.querySelector('form').onsubmit = async e => {
-      e.preventDefault(); const q = e.target.q.value.trim(); if (!q) return; say('<p>جارٍ البحث…</p>');
+      e.preventDefault(); const q = e.target.q.value.trim(); if (!q) return; const h = here(q); if (h === true) return e.target.reset(); say('<p>جارٍ البحث…</p>');
       const K = await knowledge(), t = window.CoachData && CoachData.talk(q); e.target.reset();
       if (ME.test(q)) return say(`<small class="muted">❓ ${esc(q)}</small>` + me());
       if (t) return say(`<small class="muted">❓ ${esc(q)}</small><article><b>${esc(t[0])}</b><p>${esc(t[1])}</p></article>`);
       const R = answers(K, q), sum = window.CoachData && CoachData.calc(q), maybe = R.length || sum ? [] : search(K, q, 3, 0.8, 0.3);
-      const local = (sum ? `<article><b>🧮 ${esc(sum[0])}</b><ul>${sum[1].map(x => `<li>${esc(x)}</li>`).join('')}</ul><a href="tools.html">الحاسبات ←</a></article>` : '') + (R.map(d => show(d, q)).join('') || (sum ? '' : `<p>لم أجد جواباً مؤكداً في مادة الموقع، ولن أخمّن.</p>${maybe.length ? '<p>ربما تقصد:</p>' + maybe.map(d => `<button type="button" class="btn sm ch-a" data-ask>${esc(strip(d.title))}</button>`).join('') : ''}<p class="muted">جرّب كلمات أخرى مثل اسم القطعة أو العَرَض.</p><a href="contact.html">اسأل المدرب ←</a>`));
+      if (h && !R.length && !sum) return say(`<small class="muted">❓ ${esc(q)}</small>` + h);
+      const local = (h || '') + (sum ? `<article><b>🧮 ${esc(sum[0])}</b><ul>${sum[1].map(x => `<li>${esc(x)}</li>`).join('')}</ul><a href="tools.html">الحاسبات ←</a></article>` : '') + (R.map(d => show(d, q)).join('') || (sum ? '' : `<p>لم أجد جواباً مؤكداً في مادة الموقع، ولن أخمّن.</p>${maybe.length ? '<p>ربما تقصد:</p>' + maybe.map(d => `<button type="button" class="btn sm ch-a" data-ask>${esc(strip(d.title))}</button>`).join('') : ''}<p class="muted">جرّب كلمات أخرى مثل اسم القطعة أو العَرَض.</p><a href="contact.html">اسأل المدرب ←</a>`));
       say(`<small class="muted">❓ ${esc(q)}</small>` + local);
     };
     ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => (idle = Date.now()), true));

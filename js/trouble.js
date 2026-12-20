@@ -27,12 +27,19 @@
             <section><h4>📏 كيف تفحص</h4><ol>${p.test.map(c => `<li>${c}</li>`).join('')}</ol></section>
             <section><h4>🔧 الحل</h4><ul>${p.fix.map(c => `<li>${c}</li>`).join('')}</ul></section>
           </div>
-          ${p.go ? `<a class="btn pri sm" href="${p.go[0]}">▶ ${esc(p.go[1])}</a>` : ''}
+          <div class="tr-acts"><button type="button" class="btn pri sm" data-film="${i}">🎬 شاهد الحل على الدائرة</button>${p.go ? `<a class="btn sm" href="${p.go[0]}">▶ ${esc(p.go[1])}</a>` : ''}</div>
         </div>
       </details>`).join('') : '<p class="muted">لا توجد نتائج. جرّب كلمة أخرى مثل «يطن» أو «يفصل» أو «حساس».</p>';
   }
   $('#cats').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; cat = b.dataset.c; render(); };
   $('#q').oninput = e => { q = e.target.value; render(); };
+  // The problem as a film: its own simulator in a window, with js/guide.js showing each check and the repair on it.
+  $('#list').addEventListener('click', e => {
+    const b = e.target.closest('[data-film]'); if (!b || !window.Guide) return; const i = +b.dataset.film, d = document.createElement('dialog');
+    d.className = 'tr-film'; d.setAttribute('aria-label', P[i].t);
+    d.innerHTML = `<header><b>🎬 ${esc(P[i].t)}</b><button type="button" aria-label="إغلاق">✕</button></header><iframe title="${esc(P[i].t)}" src="${esc(Guide.filmUrl(P[i], i))}"></iframe>`;
+    d.querySelector('button').onclick = () => d.close(); d.onclose = () => d.remove(); document.body.appendChild(d); d.showModal();
+  });
   render();
   // ?p=<n> opens one problem directly (links from lessons and exercises)
   const open = params.get('p') && $('#p' + params.get('p'));

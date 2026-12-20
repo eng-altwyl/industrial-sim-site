@@ -73,7 +73,7 @@
   }
   // What the numbers mean for this part: the motor's rated current and whether the protection matches it.
   function note(p) {
-    const t = TY[p.type], m = board.parts.find(q => TY[q.type].motor), In = m && motorIn(m);
+    const t = TY[p.type], m = board.parts.find(q => TY[q.type].motor), In = m && motorIn(m) / (m.type === 'motor6' && /^(overload|contactor)$/.test(p.type) ? Math.sqrt(3) : 1); // star-delta: these carry the winding current
     if (t.motor) return `<p class="prop-note">التيار المقنن In ≈ <b>${motorIn(p).toFixed(1)}A</b> · تيار البدء ≈ ${(6 * motorIn(p)).toFixed(0)}A</p>`;
     if (p.type === 'overload' && In) return `<p class="prop-note ${In < p.props.min || In > p.props.max ? 'bad' : ''}">اضبط Ir = In المحرك (${In.toFixed(1)}A)${In < p.props.min || In > p.props.max ? ' — هذا المدى لا يناسب المحرك، اختر أوفرلود آخر' : ''}.</p>`;
     if (p.type === 'contactor' && In) return `<p class="prop-note ${p.props.rating < In ? 'bad' : ''}">AC-3 يجب أن يكون ≥ In المحرك (${In.toFixed(1)}A).</p>`;
@@ -149,12 +149,18 @@
     $('#tSol').onclick = () => { if (confirm('تحميل الحل الكامل؟ ستفقد توصيلاتك.')) { board.load(clone(ref), true); say('هذا هو الحل. ادرس كل سلك: لماذا هو هنا؟', ''); } };
   }
 
+  // The search, shown on the board by js/guide.js: where to press, which instrument, which points. Never the answer.
+  const howTo = f => { const h = f.how, go = (act, at, say, x) => ({ act, at: [at], say, ...x }); return [
+    ...(h.press ? [go('hold', `[data-po="${h.press}"]`, `أعطِ أمر التشغيل ${h.press} وراقب: ما الذي يعمل وما الذي يتوقف؟`)] : []),
+    go('tap', `#tools [data-tool="${h.tool}"]`, 'اختر أداة الفحص المناسبة من هنا.', { on: true }),
+    ...(h.probe ? [{ act: 'look', at: h.probe.map(x => 'term:' + x), say: `قِس بين ${h.probe.join(' و ')}. ما القراءة التي تتوقعها من دائرة سليمة؟` }] : [go('look', 'part:' + h.look, f.hint)]),
+    go('look', '#fForm', 'قارن القراءة بما توقعته، ثم اختر السبب الذي يفسّرها.')]; };
   function showFault(id, f) {
     const box = $('#faultBox'); box.hidden = false;
     box.innerHTML = `${f.img ? `<img class="fb-img" src="img/parts/${f.img}.webp" alt="" decoding="async" title="${((window.PART_CREDITS || {})[f.img] || {}).a || ''} · Wikimedia Commons">` : ''}<h3>🔍 ${f.title}</h3><p>${f.story}</p>
       <p class="muted" style="font-size:.85rem">القواطع مرفوعة. شغّل اللوحة، ثم استخدم الملتيميتر والكلامب لتعرف السبب.</p>
       <form id="fForm">${f.choices.map((c, i) => `<label class="choice"><input type="radio" name="ans" value="${i}"> ${c}</label>`).join('')}
-      <div class="row" style="margin-top:8px"><button class="btn sm pri">تحقق</button><button type="button" class="btn sm" id="fHint">تلميح</button></div></form>
+      <div class="row" style="margin-top:8px"><button class="btn sm pri">تحقق</button><button type="button" class="btn sm" id="fHint">تلميح</button><button type="button" class="btn sm as-film" data-guide="solve">🎬 كيف أبحث عنه؟</button></div></form>
       <div class="msg" id="fRes" hidden></div>`;
     $('#fHint').onclick = () => {
       const r = $('#fRes'); r.hidden = false; r.className = 'msg'; r.textContent = '💡 ' + f.hint + ' (الأماكن المذكورة تومض الآن في اللوحة)';
@@ -178,7 +184,7 @@
 
   // Ready panel on screen (from the lesson link or the list) = the assistant's reference; a free panel uses the general rules.
   // Closed at first in a design exercise, and not shown in fault exercises: finding the mistake is the exercise.
-  if (fault) { $('#assist').hidden = true; (window.COACH ||= []).push(() => [{ id: 'fault', secret: true, exercise: true, title: fault.title, think: 'قبل القياس: ما الذي يعمل وما الذي لا يعمل؟ ارسم طريق التيار إلى القطعة المتوقفة.', hint: fault.hint, fix: 'قِس الجهد نقطة بعد نقطة على هذا الطريق. أول نقطة يختفي عندها الجهد هي مكان العطل، فاختر الإجابة التي تصفها.' }]); }
+  if (fault) { $('#assist').hidden = true; (window.COACH ||= []).push(() => [{ id: 'fault', secret: true, exercise: true, title: fault.title, think: 'قبل القياس: ما الذي يعمل وما الذي لا يعمل؟ ارسم طريق التيار إلى القطعة المتوقفة.', hint: fault.hint, fix: 'قِس الجهد نقطة بعد نقطة على هذا الطريق. أول نقطة يختفي عندها الجهد هي مكان العطل، فاختر الإجابة التي تصفها.', go: howTo(fault) }]); }
   else Assistant(board, { el: $('#assist'), ref: () => refName && PANEL_EXAMPLES[refName], P: () => solved && solved.P, on: params.get('task') !== '1' });
 
   const narrator = Narrator(board), monitor = SysMon(board, $('#sysmon'));

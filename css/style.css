@@ -2307,3 +2307,28 @@ span.ac-builds{cursor:default}
 @media (prefers-reduced-motion:reduce){.ac-chips button.shake{animation:none}}
 @media (max-width:620px){.ac-steps{grid-template-columns:repeat(3,1fr)}}
 #rbBench .rb-part{cursor:grab;touch-action:none}#rbBench .rb-part:active{cursor:grabbing}
+/* guided teaching on the page (js/guide.js): everything dims but the place to look at, a hand shows the move */
+.gd{position:fixed;inset:0;z-index:70;pointer-events:none}.gd[hidden]{display:none}.gd-on:not(.gd-coach) .ch,.gd-on .ch-box,.gd-on .ch-bub,.gd-on .seat-strip,.gd-on .wl-card{visibility:hidden}
+.gd-veil{position:absolute;inset:0;width:100%;height:100%}.gd-dim{fill:#0b1830;opacity:.62}
+.gd-ring rect{fill:none;stroke:#FFAE03;stroke-width:3;animation:gdlamp 1.5s ease-in-out infinite}@keyframes gdlamp{50%{stroke:#FFD36B;stroke-width:6}}
+.gd-ring text{fill:#FFAE03;font:800 17px var(--head);text-anchor:middle;paint-order:stroke;stroke:#0b1830;stroke-width:4px}
+.gd-line{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffffffaa)}
+.gd-hand{position:absolute;top:0;left:0;width:48px;height:56px;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4));will-change:transform}
+.gd-hand path{fill:#fff;stroke:#14213d;stroke-width:2.400;stroke-linejoin:round;transform-origin:17px 6px;transition:transform .16s}.gd-hand.press path{transform:scale(.88)}
+.gd-rip{fill:#FFAE03;opacity:0;transform-origin:17px 6px}.gd-hand.press .gd-rip{animation:gdrip .5s ease-out}@keyframes gdrip{from{opacity:.75;transform:scale(.5)}to{opacity:0;transform:scale(3)}}
+.gd-card{position:absolute;top:0;left:0;margin:0;width:min(370px,calc(100% - 16px));max-height:calc(100dvh - 16px);overflow:auto;pointer-events:auto;background:#fff;color:var(--txt);border-radius:16px;padding:14px 16px 12px;border-top:5px solid var(--brand);box-shadow:0 26px 60px -14px rgba(3,12,33,.7);line-height:1.75;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.gd-card:focus{outline:none}.gd-ring .gd-val{font-size:30px}
+.gd-card[data-tone=bad]{border-top-color:#dc2626}.gd-card[data-tone=ok],.gd-card.gd-ok{border-top-color:#16a34a}.gd-card.gd-ok{box-shadow:0 0 0 4px #22c55e99,0 26px 60px -14px rgba(3,12,33,.7)}
+.gd-card header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}.gd-card header small{color:var(--mut);font-weight:700}.gd-card b{display:block;font-size:1.06rem}
+.gd-card p{margin:6px 0 0}.gd-say{font-weight:600}.gd-why{color:var(--mut);font-size:.9rem}.gd-card .gd-done{padding:6px 10px;border-radius:10px;background:#dcfce7;color:#14532d;font-weight:700}.gd-card .gd-done.bad{background:#fee2e2;color:#7f1d1d}
+.gd-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.gd-x{width:32px;height:32px;border:0;border-radius:9px;background:#EEF1F7;color:var(--txt);cursor:pointer}
+.gd-dots{display:flex;gap:4px;margin-top:12px}.gd-dots i{flex:1;height:5px;border-radius:3px;background:#E5E8F0}.gd-dots .past{background:var(--brand)}.gd-dots .now{background:#FFAE03}
+.gd-meter{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;padding:8px 12px;border-radius:12px;background:#facc15;color:#1f2937;font-weight:700}.gd-meter i{font-style:normal}.gd-meter output{background:#c9d8c0;color:#14210f;border-radius:7px;padding:3px 12px;min-width:84px;text-align:center;font:700 1.15rem ui-monospace,Consolas,monospace}
+.as-film,.ch-film,.ch-teach{border-color:#FFAE03!important}.ch-film{margin-top:8px}
+.tr-acts{display:flex;flex-wrap:wrap;gap:8px}
+.tr-film{width:min(1180px,96vw);max-width:none;height:min(800px,92dvh);max-height:none;padding:0;border:0;border-radius:18px;overflow:hidden}.tr-film[open]{display:flex;flex-direction:column}.tr-film::backdrop{background:#0b1830cc}
+.tr-film header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:var(--brand);color:#fff}.tr-film header button{width:36px;height:36px;border:0;border-radius:10px;background:#ffffff2e;color:#fff;cursor:pointer}.tr-film iframe{flex:1;border:0;width:100%}
+.gd-show .page-title,.gd-show .palette,.gd-show .assist,.gd-show .lab-guide,.gd-show .tip,.gd-show .ch{display:none}
+@media (max-width:760px){.gd-card{padding:10px 12px;line-height:1.6}.gd-card b{font-size:1rem}.gd-why{display:none}.gd-acts .btn{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){.gd-ring rect,.gd-hand.press .gd-rip{animation:none}.gd-ring rect{stroke-width:5}.gd-card,.gd-hand path{transition:none}}
+@media print{.gd,.gd-open{display:none}}

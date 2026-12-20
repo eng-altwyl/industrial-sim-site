@@ -497,10 +497,11 @@
     };
   }
   // The page's assistant: the job's parameter mistakes and the diagnosis warnings too; and what is left to do.
+  window.guideBoard = board; // js/guide.js zooms it on a phone
   (window.COACH ||= []).push(() => (drill && !revealed ? [] : [...jobIssues(), ...items.filter(x => x.sev === 'warn').map(plain)]));
-  window.assistAll = () => !job ? [{ kind: 'do', text: 'جرّب «🏭 مهام المصنع»: اختر مهمة واضغط «ابدأ المهمة»', why: 'تقرأ ورقة عمل كأنك فني في مصنع، تبرمج الإنفيرتر خطوة بخطوة، وأنا أنبّهك وأشرح لك إذا أخطأت. ثم يحدث عطل في الخط وتصلحه.' }] : job.stage === 'done' ? [{ kind: 'done', text: `أنجزت مهمة «${job.m.title}»`, why: 'اختر مهمة أخرى أو شركة أخرى وجرّب.' }]
-    : job.stage === 'fault' ? [{ kind: 'do', text: 'ابحث عن سبب العطل: ' + job.ev.sym, why: 'قِس من بداية المسار المسؤول إلى نهايته: القدرة، أم أمر التشغيل، أم مرجع السرعة، أم البارامترات؟' }]
-    : [...jobIssues().map(i => ({ kind: 'do', text: i.title, why: i.hint })), { kind: 'do', text: runText(job.m), why: job.m.story }];
+  window.assistAll = () => !job ? [{ kind: 'do', text: 'جرّب «🏭 مهام المصنع»: اختر مهمة واضغط «ابدأ المهمة»', el: '#jobSel', why: 'تقرأ ورقة عمل كأنك فني في مصنع، تبرمج الإنفيرتر خطوة بخطوة، وأنا أنبّهك وأشرح لك إذا أخطأت. ثم يحدث عطل في الخط وتصلحه.' }] : job.stage === 'done' ? [{ kind: 'done', text: `أنجزت مهمة «${job.m.title}»`, why: 'اختر مهمة أخرى أو شركة أخرى وجرّب.' }]
+    : job.stage === 'fault' ? [{ kind: 'do', text: 'ابحث عن سبب العطل: ' + job.ev.sym, el: '#vtools', why: 'قِس من بداية المسار المسؤول إلى نهايته: القدرة، أم أمر التشغيل، أم مرجع السرعة، أم البارامترات؟' }]
+    : [...jobIssues().map(i => ({ kind: 'do', text: i.title, why: i.hint, el: '#keys' })), { kind: 'do', text: runText(job.m), el: '#keys', why: job.m.story }];
   // Wiring guide (js/vfd-guide.js): the next two terminals glow on the board; its steps come first for the page's assistant.
   if (window.VfdGuide) {
     const G = VfdGuide(board, $('#vguide')), jobs = window.assistAll;

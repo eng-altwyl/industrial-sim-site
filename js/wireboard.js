@@ -237,7 +237,7 @@
     };
     function renderPart(p) {
       const t = T(p), body = elec(t) ? `<g class="pv-real">${t.draw(p)}</g>${Electric.symbol(t, p)}` : t.draw(p);
-      return `<g class="wb-part ${B.selPart === p ? 'sel' : ''} ${p.id === glowPart ? 'as-part' : ''}" data-id="${p.id}" transform="translate(${p.x} ${p.y})">${body}<text class="wb-pid" x="${pidX(p)}" y="-6">${p.id}</text></g>`;
+      return `<g class="wb-part ${B.selPart === p ? 'sel' : ''} ${p.id === glowPart ? 'as-part' : ''}" data-id="${p.id}" data-type="${p.type}" transform="translate(${p.x} ${p.y})">${body}<text class="wb-pid" x="${pidX(p)}" y="-6">${p.id}</text></g>`;
     }
     B.render = () => {
       renderPlate();
@@ -271,6 +271,7 @@
       const p = { id: id || B.newId(type), type, x, y, props: { ...(TYPES[type].props || {}), ...props }, st: {} };
       B.parts.push(p); return p;
     };
+    B.pick = id => { B.selPart = byId(id); B.render(); opt.onSelect && opt.onSelect(B.selPart); }; // as if the part was clicked
     B.remove = p => { B.parts = B.parts.filter(x => x !== p); if (B.selPart === p) B.selPart = null; changed(); };
     B.connect = (a, b, c = B.color) => { if (a !== b && !B.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) B.wires.push({ a, b, c, s: B.section || 2.5 }); };
     B.link = (a, b, c) => { B.connect(a, b, c); changed(); };

@@ -90,6 +90,8 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
 })();
 
 (function () {
+  // Teaching on the page itself (js/guide.js): on every page, also inside a lesson's frame.
+  if (!/admin\.html$/.test(location.pathname)) addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/guide.js?v=2954'; document.body.appendChild(s); });
   // ?embed=1: page shown inside a lesson frame, so no site header.
   if (params.has('embed')) { document.body.classList.add('embed'); return; }
   // Menu grouped by section so the whole header fits on one row (dropdowns), like big learning sites.
@@ -164,7 +166,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
         } else pop(next);
         return true;
       };
-      const t = setTimeout(() => show(), 20000);
+      const t = setTimeout(function go() { window.Guide && Guide.on ? setTimeout(go, 5000) : show(); }, 20000); // not in the middle of a lesson on the page
       document.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || shown || a.target || e.ctrlKey || e.metaKey || !SIMS.test(a.getAttribute('href'))) return;
@@ -173,7 +175,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
     });
   }
   // The assistant (js/coach.js) is on every page except the admin panel; a page inside a lesson is watched by the lesson's own.
-  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2808'; document.body.appendChild(s); });
+  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=2950'; document.body.appendChild(s); });
   if (/^(index|courses)\.html$/.test(here)) {
     const base = (document.currentScript && document.currentScript.src || 'js/common.js').replace(/common\.js.*$/, '');
     addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = base + 'welcome.js?v=2716'; document.body.appendChild(s); });

@@ -153,11 +153,12 @@
   };
   // The page's assistant: dangers and mistakes, and what is left to do (the next wire glows on the board).
   (window.COACH ||= []).push(() => L.issues(board, editor ? editor.program : [], { ...pj, steps: stepsOf(), solution: chal ? pj.challenge.solution : pj.solution }, last)); // the challenge's extra wires and program too
+  window.guideBoard = board; // js/guide.js zooms it on a phone
   window.assistAll = () => {
     const miss = L.missing(board, stepsOf());
     if (miss.length) return miss.map(([a, b, why]) => ({ kind: 'wire', a, b, text: `وصّل ${a} مع ${b}`, why: why || 'جزء من الدائرة.' }));
     const off = breakersOff(); if (off.length) return [{ kind: 'do', part: off[0], text: `ارفع ذراع القاطع ${off.join(' و ')}`, why: 'التوصيل كامل، لكن الكهرباء لا تصل إلى الدائرة قبل رفع القاطع.' }];
-    if (!last || !last.ok) return [{ kind: 'do', text: 'اكتب البرنامج ثم اضغط «▶ اختبر عملي»', why: (chal ? pj.challenge.text : pj.program.join(' ')) }];
+    if (!last || !last.ok) return [{ kind: 'do', text: 'اكتب البرنامج ثم اضغط «▶ اختبر عملي»', el: '#editor .rungs', why: (chal ? pj.challenge.text : pj.program.join(' ')) }];
     return [{ kind: 'done', text: chal ? 'أنجزت التحدي' : 'المشروع يعمل', why: chal ? 'اختر مشروعاً آخر من الأعلى.' : 'جرّب «🚀 التحدي» لتفكر خارج الصندوق.' }];
   };
 
