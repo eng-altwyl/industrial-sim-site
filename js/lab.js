@@ -47,7 +47,7 @@
   // ---------- page ----------
   function renderList() {
     $('#trackTabs').innerHTML = [['plc', 'PLC: Ladder · FBD · ST'], ['classic', 'التحكم الكلاسيكي']].map(([k, t]) => `<button data-t="${k}" class="${k === track ? 'on' : ''}">${t}</button>`).join('');
-    $('#lessons').innerHTML = D[track].map((l, i) => `<button data-l="${l.id}" class="${l === cur ? 'on' : ''}"><span class="n">${done.has(l.id) ? '✓' : i + 1}</span>${esc(l.title)}</button>`).join('');
+    $('#lessons').innerHTML = D[track].map((l, i) => `<button data-l="${l.id}" class="${l === cur ? 'on' : ''}${done.has(l.id) ? ' done' : ''}"><span class="n">${done.has(l.id) ? '✓' : i + 1}</span>${esc(l.title)}</button>`).join('');
     const n = D[track].filter(l => done.has(l.id)).length;
     $('#labProgress').innerHTML = `<b>${n} / ${D[track].length}</b> تمرين محلول<div class="bar"><i style="width:${(100 * n) / D[track].length}%"></i></div>`;
   }
@@ -90,6 +90,7 @@
     const tick = () => {
       if (!alive) return;
       const st = Ladder.scan(X.prog, mem, 1 / 30);
+      window.whyLad = () => ({ prog: X.prog, labels: X.labels, mem, states: st });
       X.prog.forEach((r, ri) => {
         const s = st[ri], ref = rungs[ri]; if (!ref) return;
         const els = $$('.el', ref); let k = 0;

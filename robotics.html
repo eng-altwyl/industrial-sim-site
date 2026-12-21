@@ -5,10 +5,10 @@
 <title>مختبر الروبوتات: دورة Arduino ثلاثية الأبعاد — مختبر التحكم الصناعي</title>
 <meta name="description" content="دورة Arduino من الصفر إلى المشروع النهائي في 18 درساً متدرجاً، على محاكاة ثلاثية الأبعاد: وصّل الأسلاك، اكتب الكود، وشاهد اللمبات والسيرفو والمحرك تعمل. ثم صمّم روبوتك واختبره.">
 <link rel="preload" href="vendor/fonts/plex-arabic-500-arabic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/fonts.css?v=2676">
-<link rel="stylesheet" href="css/style.css?v=2961">
+<link rel="stylesheet" href="css/style.css?v=2973">
 </head>
 <body style="--page:1600px">
-<script src="js/common.js?v=2954"></script>
+<script src="js/common.js?v=2970"></script>
 <script src="js/sfx.js?v=2710"></script>
 <main class="wrap rx">
   <header class="rx-head">
@@ -26,7 +26,7 @@
 
   <!-- 1 · the Arduino course (js/ard-academy.js) -->
   <section class="rx-sec ac" id="course" data-sec="course" aria-label="دورة Arduino">
-    <aside class="ac-map" id="acMap" aria-label="خريطة الدورة"></aside>
+    <aside class="ac-side" aria-label="خريطة الدورة"><div class="ac-map" id="acMap"></div></aside>
     <div class="ac-main">
       <div class="ac-head" id="acHead"></div>
       <div class="ac-stage" id="acStage">
@@ -168,12 +168,13 @@
 <script src="js/robo-guide.js?v=1"></script>
 <script src="js/robo-design.js?v=9"></script>
 <script src="js/robo-3d.js?v=10"></script>
-<script src="js/robo-bench.js?v=8"></script>
+<script src="js/robo-bench.js?v=2970"></script>
 <script src="js/robotics.js?v=15"></script>
 <script src="js/ard-course.js?v=3"></script>
 <script src="js/ard-3d.js?v=11"></script>
 <script src="js/ard-plan.js?v=2"></script>
 <script src="js/ard-mentor.js?v=7"></script>
-<script src="js/ard-academy.js?v=10"></script>
+<script src="js/ard-academy.js?v=2970"></script>
+<script src="js/drawer.js?v=2971"></script><script>LessonDrawer(document.querySelector('.ac-side'), { title: 'دورة Arduino', item: 'button[data-i]', done: '.done', cur: 'button.on', section: document.getElementById('course') });</script>
 </body>
 </html>

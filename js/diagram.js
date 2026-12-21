@@ -93,6 +93,7 @@
   const leds = $$('[data-io]').map(el => [el, el.dataset.io]);
   const set = (id, cls, on) => svg.querySelector('#' + id)?.classList.toggle(cls, on);
 
+  window.whyMotor = st;
   loop(dt => {
     if (st.sim) editor.live(mem, Ladder.scan(editor.program, mem, dt));
     else ['K1', 'K2', 'K3', 'H1', 'H2', 'H3'].forEach(a => (mem.bits[a] = false));
@@ -120,7 +121,7 @@
     set('pF1', 'trip', !!mem.bits.F1);
     const fan = svg.querySelector('#fan');
     fan?.setAttribute('transform', `translate(180 ${fan.dataset.cy}) rotate(${st.ang % 360})`);
-    const mt = svg.querySelector('#mtxt'); if (mt) mt.textContent = Math.round(st.speed * 1450) + ' rpm';
+    const mt = svg.querySelector('#mtxt'); if (mt) mt.textContent = Math.round(st.speed * 1750) + ' rpm';
     if (K1) note = '';
     const pm = $('#pmsg'); if (pm.textContent !== msg) { pm.textContent = msg; pm.className = 'msg ' + (st.q1Trip || !st.sim ? 'bad' : target ? 'ok' : ''); }
     for (const [el, a] of leds) el.classList.toggle('on', Ladder.read(a, mem));

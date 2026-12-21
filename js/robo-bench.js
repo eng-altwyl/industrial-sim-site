@@ -162,6 +162,7 @@ window.RoboBench = function (host, ui) {
     }
   }
   // the push button: hold it with mouse or finger
+  (window.whyPins ||= {}).rbBench = () => ({ st: running && mach && mach.st, inputs, wires }); // js/why.js
   svg.addEventListener('pointerdown', e => { const g = e.target.closest('.rb-press'); if (g) { inputs.pressed[g.dataset.id] = true; drawParts(lastState); } });
   addEventListener('pointerup', () => { if (Object.keys(inputs.pressed).length) { inputs.pressed = {}; drawParts(lastState); } });
 

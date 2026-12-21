@@ -555,6 +555,7 @@
       else { B.connect(B.selTerm, id); B.selTerm = null; return changed(); }
       renderTerms();
     }
+    window.wbBoard = B; // js/why.js explains the page's board
     return B;
   };
 })();

@@ -364,7 +364,7 @@
       s.I = mode === 'off' || mode === 'open' ? 0 : Iss + (target ? (mode === 'star' ? 2 : 6) * In * Math.max(0, target - s.speed) : 0);
       s.mode = mode;
       s.msg = { off: 'متوقف', run: s.dir > 0 ? '↻ أمامي' : '↺ عكسي', star: 'نجمة Y', delta: 'دلتا Δ', single: '⚠ فقد فاز — طنين', open: 'الملفات غير موصولة' }[mode] +
-        (s.I ? ` · ${s.I.toFixed(1)}A · ${Math.round(s.speed * 1450)}rpm` : '');
+        (s.I ? ` · ${s.I.toFixed(1)}A · ${Math.round(s.speed * 1750)}rpm` : '');
       if (mode === 'single' && !s.warned) { s.warned = true; ev.push(`⚠ ${p.id} يعمل على فازين فقط — سيسخن ويفصل الأوفرلود.`); }
       if (mode !== 'single') s.warned = false;
       if (s.I) (six ? ['U1', 'V1', 'W1'] : ['U', 'V', 'W']).forEach(n => motorLines.push([P.f(tid(p, n)), s.I]));
@@ -532,5 +532,7 @@
     box.querySelectorAll('.sym-load').forEach(c => c.classList.toggle('on', !!p.st.lit));
     box.querySelectorAll('.sym-mot').forEach(c => c.classList.toggle('on', !!p.st.I));
   }
-  window.Electric = { TYPES, solve, potentials, resetAll, COLORS, flowNets, wireState, symbol, symLive };
+  // The last solution and events stay on the board for js/why.js.
+  const solveKept = (board, dt) => { const r = solve(board, dt); board.sol = r; if (r.ev.length) board.evs = [...(board.evs || []), ...r.ev].slice(-20); return r; };
+  window.Electric = { TYPES, solve: solveKept, potentials, resetAll, COLORS, flowNets, wireState, symbol, symLive };
 })();

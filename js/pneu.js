@@ -154,7 +154,7 @@
         st.sfxMov = moving;
       }
     }
-    return { at, ev, flow, f };
+    return (board.sol = { at, ev, flow, f });
   }
 
   // Ready-made circuits.

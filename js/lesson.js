@@ -17,6 +17,20 @@
   const P0 = Progress.get();
   $('#side').innerHTML = course.lessons.map((l, i) => (l.section && l.section !== (course.lessons[i - 1] || {}).section ? `<li class="sec">${l.section}</li>` : '') +
     `<li class="${P0.l[l.id] ? 'done' : ''} ${l === L ? 'cur' : ''}"><a href="lesson.html?id=${l.id}"><span class="chk">${P0.l[l.id] ? '✓' : ''}</span>${l.title}</a></li>`).join('');
+  LessonDrawer(document.querySelector('.lesson-side'), { title: course.title, item: '.lessons li:not(.sec) a', done: 'li.done', cur: 'li.cur' });
+  // A dot per lesson of this section: done, current, still to go. Each dot opens its lesson.
+  const sec = course.lessons.filter(l => (l.section || '') === (L.section || ''));
+  const nDone = sec.filter(l => P0.l[l.id]).length;
+  $('#track').innerHTML = `<div class="lt-head"><b>${L.section ? esc(L.section) : esc(course.title)}</b>
+    <span class="lt-now">الدرس <strong>${sec.indexOf(L) + 1}</strong> من ${sec.length}</span>
+    <span class="lt-bar" title="${nDone} من ${sec.length} منجزة"><i style="width:${(100 * nDone) / sec.length}%"></i></span><small>${nDone} منجزة</small></div>
+    <ol class="lt-path">` + sec.map((l, i) => {
+      const st = l === L ? 'cur' : P0.l[l.id] ? 'done' : 'todo';
+      const tip = { cur: 'أنت هنا', done: 'منجز ✓', todo: 'لم تبدأه بعد' }[st];
+      return `<li class="${st}${P0.l[l.id] ? ' ok' : ''}"><a href="lesson.html?id=${l.id}" data-tip="${esc(l.title)} · ${tip}" aria-label="الدرس ${i + 1}: ${esc(l.title)} (${tip})"${l === L ? ' aria-current="page"' : ''}><span>${i + 1}</span></a></li>`;
+    }).join('') + `</ol>
+    <div class="lt-key" aria-hidden="true"><span class="k-done">منجز</span><span class="k-cur">الدرس الحالي</span><span class="k-todo">لم يبدأ</span></div>`;
+  $('#track .cur')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   const frame = url => {
     const u = url + (url.includes('?') ? '&' : '?') + 'embed=1';

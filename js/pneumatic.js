@@ -68,6 +68,7 @@
   }
   drawRightSide();
 
+  window.whyPn = s;
   hold($('#y1'), v => (s.y1 = v));
   hold($('#y2'), v => (s.y2 = v));
   $('#sup').onclick = e => { s.sup = !s.sup; e.target.textContent = s.sup ? 'الكمبروسر يعمل' : 'الكمبروسر مطفأ'; e.target.classList.toggle('on', s.sup); };

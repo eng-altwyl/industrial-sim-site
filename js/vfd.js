@@ -497,6 +497,7 @@
     };
   }
   // The page's assistant: the job's parameter mistakes and the diagnosis warnings too; and what is left to do.
+  window.whyVfd = () => ({ s, cur, v: getV, IN, D, fault: FAULT_TEXT[s.faultKind] || [] });
   window.guideBoard = board; // js/guide.js zooms it on a phone
   (window.COACH ||= []).push(() => (drill && !revealed ? [] : [...jobIssues(), ...items.filter(x => x.sev === 'warn').map(plain)]));
   window.assistAll = () => !job ? [{ kind: 'do', text: 'جرّب «🏭 مهام المصنع»: اختر مهمة واضغط «ابدأ المهمة»', el: '#jobSel', why: 'تقرأ ورقة عمل كأنك فني في مصنع، تبرمج الإنفيرتر خطوة بخطوة، وأنا أنبّهك وأشرح لك إذا أخطأت. ثم يحدث عطل في الخط وتصلحه.' }] : job.stage === 'done' ? [{ kind: 'done', text: `أنجزت مهمة «${job.m.title}»`, why: 'اختر مهمة أخرى أو شركة أخرى وجرّب.' }]

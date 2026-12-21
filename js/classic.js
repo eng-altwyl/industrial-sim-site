@@ -97,6 +97,7 @@
 
   /* ---------- Temperature controller (ON/OFF with hysteresis) ---------- */
   const tc = { T: 25, Th: 25, sv: 120, hys: 3, P: 15, out: false, on: true, hist: [], acc: 0 };
+  window.whyTc = tc;
   $$('[data-tc]').forEach(b => hold(b, v => (tc.btn = v ? +b.dataset.tc : 0)));
   $('#hys').oninput = e => (tc.hys = +e.target.value || 1);
   $('#pw').oninput = e => (tc.P = +e.target.value);

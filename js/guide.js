@@ -6,7 +6,7 @@
                 Guide.tour()   how to use this page (opens by itself on the first visit)
                 ?show=N        problem N of js/trouble-data.js played on this simulator (the film on trouble.html)
    An item = { key, kind, title, why, pair, seq, scenes }. A scene is plain data: { act, at: [spot], say, ... }.
-   act: look | tap | hold | wire (a, b, c) | cut (a, b) | set (val) | probe.  A spot is part:K1, term:K1.A1, wire:a|b,
+   act: look | tap | drag | hold | wire (a, b, c) | cut (a, b) | set (val) | probe.  A spot is part:K1, term:K1.A1, wire:a|b,
    rung:3, free (an empty place on the board), or a CSS selector. need: a selector the scene depends on. */
 (function () {
   const REF = /\b([A-Z]{1,2}\d+)\.([A-Za-z0-9+]+(?:\.\d)?)/g, PART = /\b(?:X|Q|K|KA|KT|F|M|S|B|H|XT|PL|U|R|V|A)\d{1,2}\b/g;
@@ -72,30 +72,30 @@
   }
 
   // ---------- opening lessons: [spot, act, title, text]
-  const L = 'look', T = 'tap';
-  const BOARD = [['.wb-zoom', L, 'كبّر وحرّك اللوحة', 'قرّب بزر ＋ أو بإصبعين، واسحب المكان الفارغ للتنقل. المرور على أي سلك يبرز مساره كاملاً.'],
-    ['.ch-btn', L, 'وأنا معك دائماً', 'إذا تعثّرت اضغط المساعد واختر «🎬 علّمني على الدائرة»: أريك مكان المشكلة وحلها خطوة بخطوة.']];
+  const L = 'look', T = 'tap', D = 'drag';
+  const BOARD = [['.wb-zoom', T, 'كبّر وحرّك اللوحة', 'قرّب بزر ＋ أو بإصبعين، واسحب المكان الفارغ للتنقل. المرور على أي سلك يبرز مساره كاملاً.'],
+    ['.ch-btn', T, 'وأنا معك دائماً', 'إذا تعثّرت اضغط المساعد واختر «🎬 علّمني على الدائرة»: أريك مكان المشكلة وحلها خطوة بخطوة.']];
   const TOURS = {
-    builder: [['.board-scroll svg', L, 'هذه لوحتك الكهربائية', 'قطع حقيقية على سكك: التغذية في الأعلى، ثم القواطع، ثم الكونتاكتور، ثم المحرك. كل ما تغيّره يعمل فوراً.'], ['.wb-part[data-id="Q1"]', L, 'ابدأ برفع القواطع', 'اضغط ذراع القاطع ليرتفع فتمر الكهرباء إلى ما بعده.'], ['.po-ops, .po-live', L, 'شغّل من هنا', 'أزرار اللوحة نفسها بحجم الإصبع: ارفع Q1 و Q2 ثم اضغط زر التشغيل وراقب الأسلاك.'],
-      ['#palette', L, 'أضف ما تريد', 'اضغط أي قطعة هنا، ثم مكاناً فارغاً في اللوحة لتضعها.'], ['#tools', L, 'وصّل وقِس', 'أداة «توصيل» ترسم سلكاً بين طرفين تضغطهما. وبقية الأدوات أجهزة قياس حقيقية.'], ['#assist', L, 'مساعد التوصيل', 'يقرأ دائرتك ويقول الخطوة التالية، وينبّهك إلى الخطأ قبل أن تحترق قطعة.'], ...BOARD],
-    classic: [['.board-scroll svg', L, 'لوحة التحكم الكلاسيكي', 'هنا توصّل دائرة محرك كاملة بيدك: القدرة أولاً ثم التحكم.'], ['.wb-term', 'tap', 'كيف ترسم سلكاً؟', 'اضغط طرفاً، ثم اضغط الطرف الثاني. الطرفان المطلوبان يومضان بالأخضر.'], ['#tools', L, 'أدوات القياس', 'قِس الجهد والتيار كما في الموقع. لا تخمّن، قِس.'], ['#q1Btn', L, 'التشغيل', 'بعد التوصيل ارفع Q1 و Q2 ثم اضغط تشغيل S2.'], ['#btnCheck', L, 'افحص عملك', 'يقارن توصيلك بالمخطط ويدلّك على السلك الخطأ.'], ...BOARD],
-    schematic: [['.board-scroll svg', L, 'ورقة المخطط', 'ارسم الدائرة بالرموز القياسية، ثم شغّلها على الورقة نفسها.'], ['#palette', L, 'الرموز', 'اختر الرمز ثم اضغط مكاناً فارغاً في الورقة.'], ['#tools', L, 'التوصيل والقياس', 'وصّل بين الرموز ثم افحص الجهد على أي نقطة.'], ['#examples', L, 'مخططات جاهزة', 'افتح مثالاً وشغّله لتتعلم كيف يُقرأ المخطط.'], ...BOARD],
-    pneubuilder: [['.board-scroll svg', L, 'ورقة الدوائر الهوائية', 'ابنِ الدائرة من مصدر الهواء إلى الأسطوانة وشغّلها.'], ['#palette', L, 'الرموز', 'اختر الصمام أو الأسطوانة ثم اضغط مكاناً فارغاً.'], ['#examples', L, 'دوائر جاهزة', 'افتح مثالاً واضغط على الصمام لترى الأسطوانة تتحرك.'], ['#speed', L, 'بطّئ الحركة', 'شاهد الهواء يتحرك ببطء لتفهم الترتيب.'], ...BOARD],
-    plclab: [['#projects', L, 'اختر مشروعاً', 'المشاريع مرتبة من الأسهل إلى الأصعب. ابدأ بالأول.'], ['#pj', L, 'اقرأ المطلوب', 'هنا قصة المشروع وجدول العناوين: أي قطعة على أي مدخل أو مخرج.'], ['.board-scroll svg', L, 'وصّل اللوحة', 'الطرفان المطلوبان يومضان. اضغط الأول ثم الثاني فيُرسم السلك.'], ['#editor', L, 'اكتب البرنامج', 'برنامج Ladder لنفس اللوحة. الأسطر تضيء عندما يمر المنطق.'], ['#btnTest', L, 'اختبر عملك', 'يضغط الأزرار بدلاً منك ويتأكد أن الآلة تعمل كما هو مطلوب.'], ...BOARD],
-    vfd: [['#brands', L, 'اختر الشركة', 'لكل شركة أزرارها وبارامتراتها الحقيقية.'], ['#face', L, 'وجه الإنفيرتر', 'نفس الشاشة والأزرار على الجهاز. جرّب ▲ لرفع التردد ثم زر التشغيل.'], ['#keys', L, 'البرمجة', '«القائمة» تفتح البارامترات، والأسهم للتنقل، و«تأكيد» للحفظ.'], ['#wiring', L, 'التوصيل', 'أطراف القدرة والتحكم. وصّلها بنفسك أو اضغط «توصيل تلقائي».'], ['#jobSel', L, 'مهام المصنع', 'ورقة عمل حقيقية: تبرمج وتشغّل، ثم يحدث عطل وتصلحه.'], ['#btnDrill', L, 'عطل للتدريب', 'عطل مخفي تبحث عنه بالقياس.'], ['.ch-btn', L, 'وأنا معك دائماً', 'إذا تعثّرت اضغط المساعد واختر «🎬 علّمني على الدائرة».']],
-    plc: [['#sceneTabs', L, 'اختر الآلة', 'كل مشهد آلة تبرمجها.'], ['#editor .tool-row', L, 'أدوات Ladder', 'اختر تلامساً أو ملفاً، ثم اضغط + في السطر لتضعه.'], ['#editor .rungs', L, 'البرنامج', 'كل سطر: شروط في جهة ونتيجة في الجهة الأخرى. الأخضر يعني أن المنطق يمر.'], ['#runBtn', L, 'شغّل الـ PLC', 'في STOP لا ينفَّذ البرنامج.'], ['#ctrls', L, 'جرّب المداخل', 'اضغط الأزرار وراقب الآلة والمخارج.']],
-    plc3d: [['#sceneTabs', L, 'اختر المشهد', 'مصانع ثلاثية الأبعاد تبرمجها بنفسك.'], ['#view3d', L, 'المشهد', 'اسحب للدوران وقرّب بالعجلة أو بإصبعين.'], ['#editor', L, 'البرنامج', 'اكتبه بنفسك أو اختر «الحل الجاهز» من الأمثلة لتفهمه.'], ['#runBtn', L, 'RUN', 'شغّل الـ PLC ليبدأ تنفيذ البرنامج.'], ['#ctrls', L, 'لوحة المشغّل', 'اضغط المداخل وراقب ماذا يفعل البرنامج.']],
-    plcwire: [['#brands', L, 'اختر الـ PLC', 'نماذج حقيقية بأطرافها وأسمائها.'], ['#view3d', L, 'اللوحة 3D', 'اضغط طرفاً ثم الطرف الثاني لتوصيل السلك.'], ['#editor', L, 'البرنامج', 'نفس العناوين التي وصّلتها.'], ['#ops', L, 'شغّل وجرّب', 'اضغط الأزرار وراقب المخارج.']],
-    factory: [['#palette', L, 'ابنِ مصنعك', 'اختر سيراً أو حساساً أو مخرطة ثم ضعها في الأرضية.'], ['#view3d', L, 'أرضية المصنع', 'اسحب للدوران، واضغط أي قطعة لضبطها.'], ['#btnExample', L, 'ابدأ من مثال', 'خط جاهز ببرنامجه لتفهم الفكرة.'], ['#editor', L, 'برنامج الخط', 'اربط الحساسات بالسيور بمنطق Ladder.'], ['#btnRun', L, 'شغّل المصنع', 'وراقب القطع تتحرك.']],
-    lab: [['#trackTabs', L, 'اختر المسار', 'تحكم كلاسيكي أو PLC.'], ['#lessons', L, 'التمارين', 'متدرجة، وكل تمرين يفتح فكرة جديدة.'], ['#lesson', L, 'فكّر ثم حل', 'اقرأ المطلوب، جاوب أسئلة التفكير، ثم اكتب الحل واختبره.']],
-    'ladder-guide': [['#toc', L, 'كل التعليمات', 'اختر أي تعليمة لتقفز إليها.'], ['#list', L, 'اقرأ وجرّب', 'كل تعليمة معها شرح قصير ومثال حي تضغطه بنفسك.']],
-    diagram: [['#mode', L, 'اختر الدائرة', 'مباشر، أو عكس حركة، أو نجمة دلتا.'], ['#editor', L, 'دائرة التحكم', 'عدّلها بنفس أدوات Ladder.'], ['#power', L, 'دائرة القدرة', 'تتحرك مع دائرة التحكم: ترى أي كونتاكتور سحب.'], ['#simBtn', L, 'شغّل المحاكاة', 'ثم اضغط أزرار S0 و S1.'], ['#tripF1', L, 'جرّب عطلاً', 'افصل الأوفرلود وشاهد ماذا يتوقف ولماذا.']],
-    tools: [['#tabs', L, 'اختر الحاسبة', 'كابل، محرك، بسبار، أكواد أعطال.'], ['.tool:not([hidden]) .row', L, 'أدخل القيم', 'من لوحة بيانات المحرك أو المشروع.'], ['.tool:not([hidden]) .kv', L, 'النتيجة', 'تتغير فوراً مع كل قيمة، ومعها طريقة الحساب.']],
-    pneumatic: [['#view', L, 'حقيقي أو رمز', 'شاهد الدائرة كقطع حقيقية أو كرموز قياسية.'], ['#sup', L, 'الهواء', 'افتح مصدر الهواء أولاً.'], ['#y1', L, 'حرّك الأسطوانة', 'كل زر يغذّي ملفاً في الصمام.'], ['#th', L, 'السرعة', 'الخانق يتحكم في سرعة الأسطوانة.']],
-    robotics: [['#rxNav', L, 'أربعة فصول', 'ابدأ بالدورة، ثم صمّم روبوتك، ثم جرّب في المختبر الحر.'], ['#acStage', L, 'طاولة العمل', 'لوحة وقطع ثلاثية الأبعاد. اسحب للدوران.'], ['#acSteps', L, 'خطوات كل درس', 'الفكرة، ثم التوصيل، ثم الكود.'], ['#acMentor, [data-t="mentor"]', L, 'المساعد', 'يشرح أخطاء الكود والدائرة سطراً سطراً.']],
-    trouble: [['#q', L, 'ابحث عن العَرَض', 'اكتب ما تراه: يطن، يفصل، لا يسحب…'], ['#cats', L, 'أو اختر القسم', 'محركات، كونتاكتورات، حماية، PLC، إنفيرتر، هواء.'], ['.tr-item', L, 'شاهد الحل', 'افتح المشكلة واضغط «🎬 شاهد الحل على الدائرة» لترى أين تفحص وبأي جهاز.']],
-    courses: [['#resume', L, 'أكمل من هنا', 'آخر درس وصلت إليه.'], ['#courses', L, 'الدورات', 'مرتبة من الأساسيات إلى الاحتراف.'], ['#faults', L, 'تمارين الأعطال', 'لوحات فيها عطل حقيقي تبحث عنه.']],
-    lesson: [['#steps', L, 'خطوات الدرس', 'شرح، ثم مثال، ثم تدريب، ثم اختبار.'], ['#stage', L, 'محتوى الخطوة', 'المحاكي داخل الدرس يعمل بالكامل، والمساعد يراقبك فيه.'], ['#next', L, 'التالي', 'انتقل عندما تنهي الخطوة.']],
+    builder: [['.board-scroll svg', L, 'هذه لوحتك الكهربائية', 'قطع حقيقية على سكك: التغذية في الأعلى، ثم القواطع، ثم الكونتاكتور، ثم المحرك. كل ما تغيّره يعمل فوراً.'], ['.wb-part[data-id="Q1"]', T, 'ابدأ برفع القواطع', 'اضغط ذراع القاطع ليرتفع فتمر الكهرباء إلى ما بعده.'], ['.po-ops, .po-live', T, 'شغّل من هنا', 'أزرار اللوحة نفسها بحجم الإصبع: ارفع Q1 و Q2 ثم اضغط زر التشغيل وراقب الأسلاك.'],
+      ['#palette', T, 'أضف ما تريد', 'اضغط أي قطعة هنا، ثم مكاناً فارغاً في اللوحة لتضعها.'], ['#tools', T, 'وصّل وقِس', 'أداة «توصيل» ترسم سلكاً بين طرفين تضغطهما. وبقية الأدوات أجهزة قياس حقيقية.'], ['#assist', L, 'مساعد التوصيل', 'يقرأ دائرتك ويقول الخطوة التالية، وينبّهك إلى الخطأ قبل أن تحترق قطعة.'], ...BOARD],
+    classic: [['.board-scroll svg', L, 'لوحة التحكم الكلاسيكي', 'هنا توصّل دائرة محرك كاملة بيدك: القدرة أولاً ثم التحكم.'], ['.wb-term.glow', T, 'كيف ترسم سلكاً؟', 'اضغط طرفاً، ثم اضغط الطرف الثاني. الطرفان المطلوبان يومضان بالأخضر.'], ['#tools', T, 'أدوات القياس', 'قِس الجهد والتيار كما في الموقع. لا تخمّن، قِس.'], ['#q1Btn', T, 'التشغيل', 'بعد التوصيل ارفع Q1 و Q2 ثم اضغط تشغيل S2.'], ['#btnCheck', T, 'افحص عملك', 'يقارن توصيلك بالمخطط ويدلّك على السلك الخطأ.'], ...BOARD],
+    schematic: [['.board-scroll svg', L, 'ورقة المخطط', 'ارسم الدائرة بالرموز القياسية، ثم شغّلها على الورقة نفسها.'], ['#palette', T, 'الرموز', 'اختر الرمز ثم اضغط مكاناً فارغاً في الورقة.'], ['#tools', T, 'التوصيل والقياس', 'وصّل بين الرموز ثم افحص الجهد على أي نقطة.'], ['#examples', T, 'مخططات جاهزة', 'افتح مثالاً وشغّله لتتعلم كيف يُقرأ المخطط.'], ...BOARD],
+    pneubuilder: [['.board-scroll svg', L, 'ورقة الدوائر الهوائية', 'ابنِ الدائرة من مصدر الهواء إلى الأسطوانة وشغّلها.'], ['#palette', T, 'الرموز', 'اختر الصمام أو الأسطوانة ثم اضغط مكاناً فارغاً.'], ['#examples', T, 'دوائر جاهزة', 'افتح مثالاً واضغط على الصمام لترى الأسطوانة تتحرك.'], ['#speed', T, 'بطّئ الحركة', 'شاهد الهواء يتحرك ببطء لتفهم الترتيب.'], ...BOARD],
+    plclab: [['#projects', T, 'اختر مشروعاً', 'المشاريع مرتبة من الأسهل إلى الأصعب. ابدأ بالأول.'], ['#pj', L, 'اقرأ المطلوب', 'هنا قصة المشروع وجدول العناوين: أي قطعة على أي مدخل أو مخرج.'], ['.board-scroll svg', L, 'وصّل اللوحة', 'الطرفان المطلوبان يومضان. اضغط الأول ثم الثاني فيُرسم السلك.'], ['#editor', L, 'اكتب البرنامج', 'برنامج Ladder لنفس اللوحة. الأسطر تضيء عندما يمر المنطق.'], ['#btnTest', T, 'اختبر عملك', 'يضغط الأزرار بدلاً منك ويتأكد أن الآلة تعمل كما هو مطلوب.'], ...BOARD],
+    vfd: [['#brands', T, 'اختر الشركة', 'لكل شركة أزرارها وبارامتراتها الحقيقية.'], ['#face', T, 'وجه الإنفيرتر', 'نفس الشاشة والأزرار على الجهاز. جرّب ▲ لرفع التردد ثم زر التشغيل.'], ['#keys', T, 'البرمجة', '«القائمة» تفتح البارامترات، والأسهم للتنقل، و«تأكيد» للحفظ.'], ['#wiring', L, 'التوصيل', 'أطراف القدرة والتحكم. وصّلها بنفسك أو اضغط «توصيل تلقائي».'], ['#jobSel', T, 'مهام المصنع', 'ورقة عمل حقيقية: تبرمج وتشغّل، ثم يحدث عطل وتصلحه.'], ['#btnDrill', T, 'عطل للتدريب', 'عطل مخفي تبحث عنه بالقياس.'], ['.ch-btn', T, 'وأنا معك دائماً', 'إذا تعثّرت اضغط المساعد واختر «🎬 علّمني على الدائرة».']],
+    plc: [['#sceneTabs', T, 'اختر الآلة', 'كل مشهد آلة تبرمجها.'], ['#editor .tool-row', T, 'أدوات Ladder', 'اختر تلامساً أو ملفاً، ثم اضغط + في السطر لتضعه.'], ['#editor .rungs', L, 'البرنامج', 'كل سطر: شروط في جهة ونتيجة في الجهة الأخرى. الأخضر يعني أن المنطق يمر.'], ['#runBtn', T, 'شغّل الـ PLC', 'في STOP لا ينفَّذ البرنامج.'], ['#ctrls', T, 'جرّب المداخل', 'اضغط الأزرار وراقب الآلة والمخارج.']],
+    plc3d: [['#sceneTabs', T, 'اختر المشهد', 'مصانع ثلاثية الأبعاد تبرمجها بنفسك.'], ['#view3d', D, 'المشهد', 'اسحب للدوران وقرّب بالعجلة أو بإصبعين.'], ['#editor', L, 'البرنامج', 'اكتبه بنفسك أو اختر «الحل الجاهز» من الأمثلة لتفهمه.'], ['#runBtn', T, 'RUN', 'شغّل الـ PLC ليبدأ تنفيذ البرنامج.'], ['#ctrls', T, 'لوحة المشغّل', 'اضغط المداخل وراقب ماذا يفعل البرنامج.']],
+    plcwire: [['#brands', T, 'اختر الـ PLC', 'نماذج حقيقية بأطرافها وأسمائها.'], ['#view3d', T, 'اللوحة 3D', 'اضغط طرفاً ثم الطرف الثاني لتوصيل السلك.'], ['#editor', L, 'البرنامج', 'نفس العناوين التي وصّلتها.'], ['#ops', T, 'شغّل وجرّب', 'اضغط الأزرار وراقب المخارج.']],
+    factory: [['#palette', T, 'ابنِ مصنعك', 'اختر سيراً أو حساساً أو مخرطة ثم ضعها في الأرضية.'], ['#view3d', D, 'أرضية المصنع', 'اسحب للدوران، واضغط أي قطعة لضبطها.'], ['#btnExample', T, 'ابدأ من مثال', 'خط جاهز ببرنامجه لتفهم الفكرة.'], ['#editor', L, 'برنامج الخط', 'اربط الحساسات بالسيور بمنطق Ladder.'], ['#btnRun', T, 'شغّل المصنع', 'وراقب القطع تتحرك.']],
+    lab: [['#trackTabs', T, 'اختر المسار', 'تحكم كلاسيكي أو PLC.'], ['.ldr-btn', T, 'التمارين', 'كل التمارين هنا: اضغط لتفتح القائمة وتنتقل إلى أي تمرين. الدائرة البرتقالية تمتلئ كلما أنجزت.'], ['#lesson', L, 'فكّر ثم حل', 'اقرأ المطلوب، جاوب أسئلة التفكير، ثم اكتب الحل واختبره.']],
+    'ladder-guide': [['#toc', T, 'كل التعليمات', 'اختر أي تعليمة لتقفز إليها.'], ['#list', L, 'اقرأ وجرّب', 'كل تعليمة معها شرح قصير ومثال حي تضغطه بنفسك.']],
+    diagram: [['#mode', T, 'اختر الدائرة', 'مباشر، أو عكس حركة، أو نجمة دلتا.'], ['#editor', L, 'دائرة التحكم', 'عدّلها بنفس أدوات Ladder.'], ['#power', L, 'دائرة القدرة', 'تتحرك مع دائرة التحكم: ترى أي كونتاكتور سحب.'], ['#simBtn', T, 'شغّل المحاكاة', 'ثم اضغط أزرار S0 و S1.'], ['#tripF1', T, 'جرّب عطلاً', 'افصل الأوفرلود وشاهد ماذا يتوقف ولماذا.']],
+    tools: [['#tabs', T, 'اختر الحاسبة', 'كابل، محرك، بسبار، أكواد أعطال.'], ['.tool:not([hidden]) .row', T, 'أدخل القيم', 'من لوحة بيانات المحرك أو المشروع.'], ['.tool:not([hidden]) .kv', L, 'النتيجة', 'تتغير فوراً مع كل قيمة، ومعها طريقة الحساب.']],
+    pneumatic: [['#view', T, 'حقيقي أو رمز', 'شاهد الدائرة كقطع حقيقية أو كرموز قياسية.'], ['#sup', T, 'الهواء', 'افتح مصدر الهواء أولاً.'], ['#y1', T, 'حرّك الأسطوانة', 'كل زر يغذّي ملفاً في الصمام.'], ['#th', T, 'السرعة', 'الخانق يتحكم في سرعة الأسطوانة.']],
+    robotics: [['#rxNav', T, 'أربعة فصول', 'ابدأ بالدورة، ثم صمّم روبوتك، ثم جرّب في المختبر الحر.'], ['#acStage', D, 'طاولة العمل', 'لوحة وقطع ثلاثية الأبعاد. اسحب للدوران.'], ['#acSteps', T, 'خطوات كل درس', 'الفكرة، ثم التوصيل، ثم الكود.'], ['#acMentor, [data-t="mentor"]', T, 'المساعد', 'يشرح أخطاء الكود والدائرة سطراً سطراً.']],
+    trouble: [['#q', T, 'ابحث عن العَرَض', 'اكتب ما تراه: يطن، يفصل، لا يسحب…'], ['#cats', T, 'أو اختر القسم', 'محركات، كونتاكتورات، حماية، PLC، إنفيرتر، هواء.'], ['.tr-item', T, 'شاهد الحل', 'افتح المشكلة واضغط «🎬 شاهد الحل على الدائرة» لترى أين تفحص وبأي جهاز.']],
+    courses: [['#resume', T, 'أكمل من هنا', 'آخر درس وصلت إليه.'], ['#courses', T, 'الدورات', 'مرتبة من الأساسيات إلى الاحتراف.'], ['#faults', T, 'تمارين الأعطال', 'لوحات فيها عطل حقيقي تبحث عنه.']],
+    lesson: [['#steps', T, 'خطوات الدرس', 'شرح، ثم مثال، ثم تدريب، ثم اختبار.'], ['#stage', L, 'محتوى الخطوة', 'المحاكي داخل الدرس يعمل بالكامل، والمساعد يراقبك فيه.'], ['#next', T, 'التالي', 'انتقل عندما تنهي الخطوة.']],
   };
 
   const api = { build, fromStep, fromIssue, spots, film, filmUrl, TOURS };
@@ -125,6 +125,16 @@
   }
   // in the overlay's own coordinates: a right-to-left frame has its scrollbar on the left, which shifts the overlay
   const rect = s => { const e = s === 'free' ? null : el(s), r = s === 'free' ? freeR ||= free() : e && e.getBoundingClientRect(); return r && (r.width || r.height) ? new DOMRect(r.left - ox, r.top, r.width, r.height) : null; };
+  const rectOf = e => { const r = e.getBoundingClientRect(); return new DOMRect(r.left - ox, r.top, r.width, r.height); };
+  // What the finger really touches inside the lit place: the lever or button of a part, or the first control of a toolbar.
+  const aim = s => {
+    const e = s.act !== 'look' && s.act !== 'drag' && !s.sel && s.at && s.at[0] !== 'free' && el(s.at[0]); if (!e) return null;
+    if (e.matches('button, a, input, select, summary, .wb-term')) return e;
+    const L = [...e.querySelectorAll(e.matches('.wb-part') ? '[data-ctl]' : 'button, a[href], input, select, summary')].map(x => [x, x.getBoundingClientRect()]).filter(([x, r]) => r.width > 3 && r.height > 3 && !x.disabled);
+    return (L.find(([, r]) => r.top > 70 && r.bottom < innerHeight) || L[0] || [null])[0];
+  };
+  const lever = s => { const e = aim(s); return e && e.dataset.ctl === 'lever' ? e : null; };
+  const raised = s => { const e = lever(s), p = e && window.guideBoard && guideBoard.byId(e.closest('.wb-part').dataset.id); return !!(p && p.st && p.st.on); };
   const spotsOf = s => (s.act === 'wire' ? ['term:' + s.a, 'term:' + s.b] : s.act === 'cut' ? [`wire:${s.a}|${s.b}`] : s.at || []);
 
   // ---------- the stage
@@ -140,6 +150,7 @@
     if (s.act === 'wire') return !!wireEl(s.a, s.b);
     if (s.act === 'cut') return !wireEl(s.a, s.b);
     if (s.act === 'set') { const e = el(s.at[0]); return !!e && Math.abs((e.type === 'range' ? e.value : e.defaultValue) - s.val) <= s.val * .03; }
+    if (s.down && raised(s)) return true; // the breaker was off when the step began
     if (s.on) return !!(el(s.at[0]) || { classList: { contains: () => 0 } }).classList.contains('on');
     if (s.sel) return !!$1(`.wb-part.sel[data-id="${s.sel}"]`);
     return false;
@@ -180,7 +191,7 @@
     while (it() && it().scenes[k] && skipScene(it().scenes[k])) k++;
     if (!it()) return finish(); if (!it().scenes[k]) return advance();
     if (play && it().scenes[k - 1] && it().scenes[k - 1].sel && window.guideBoard) guideBoard.pick(it().scenes[k - 1].sel); // the film opens the part's settings, so the next picture has them
-    t0 = performance.now(); freeR = null; pend = null; slip = ''; sig = ''; const s = sc(), S = spotsOf(s), e = S.map(el).find(Boolean) || (S[0] === 'free' && $1('.board-scroll'));
+    t0 = performance.now(); sc().down = !live && !!lever(sc()) && !raised(sc()); freeR = null; pend = null; slip = ''; sig = ''; const s = sc(), S = spotsOf(s), e = S.map(el).find(Boolean) || (S[0] === 'free' && $1('.board-scroll'));
     if (e) { // bring the place to the middle of the screen without pushing the page sideways
       e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' }); document.scrollingElement.scrollLeft = 0;
       const B = window.guideBoard, ids = S.map(x => x.slice(5)); // phone: the board zooms onto small terminals
@@ -240,22 +251,26 @@
     if (document.querySelector('dialog[open], .seat-pop')) { box.hidden = true; t0 = now; return; } box.hidden = false;
     ox = box.getBoundingClientRect().left; const R = spotsOf(s).map(rect).filter(Boolean).slice(0, 6);
     const W = document.documentElement.clientWidth, H = innerHeight, pad = r => { const p = r.width < 30 ? 9 : 7, x = Math.max(4, r.left - p), y = Math.max(4, r.top - p); return [x, y, Math.min(W - 4, r.right + p) - x, Math.min(H - 4, r.bottom + p) - y].map(v => Math.max(0, Math.round(v))); };
-    const P = R.map(pad), key = P.join(';');
+    const P = R.map(pad), T = aim(s), up = lever(s) && !raised(s), key = P.join(';') + up;
     document.body.classList.toggle('gd-coach', (s.at || []).some(x => x.startsWith('.ch'))); // the assistant is hidden during lessons, except in the step about it
     if (key !== box.dataset.k) {
       box.dataset.k = key; const sh = (c, x) => P.map(([a, b, w, h]) => `<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="${w < 60 ? Math.min(w, h) / 2 : 12}" ${x}/>`).join('');
-      hole.innerHTML = sh(0, 'fill="#000"') + (s.act === 'wire' && R.length > 1 ? `<path d="${path(R)}" stroke="#000" stroke-width="16" fill="none"/>` : ''); ring.innerHTML = sh(1, '') + (s.act === 'set' && P[0] ? `<text class="gd-val" x="${P[0][0] + P[0][2] / 2}" y="${P[0][1] - 12}">${s.val}</text>` : s.act === 'wire' ? P.map(([a, b, w], j) => `<text x="${a + w / 2}" y="${b - 7}">${j + 1}</text>`).join('') : '');
+      hole.innerHTML = sh(0, 'fill="#000"') + (s.act === 'wire' && R.length > 1 ? `<path d="${path(R)}" stroke="#000" stroke-width="16" fill="none"/>` : ''); ring.innerHTML = sh(1, '') + (s.act === 'set' && P[0] ? `<text class="gd-val" x="${P[0][0] + P[0][2] / 2}" y="${P[0][1] - 12}">${s.val}</text>` : up ? (({ left: x, top: y, width: w }) => `<path class="gd-up" d="M${x + w / 2 + 34} ${y + 22}v-40m-11 12l11-12l11 12"/>`)(rectOf(T)) : s.act === 'wire' ? P.map(([a, b, w], j) => `<text x="${a + w / 2}" y="${b - 7}">${j + 1}</text>`).join('') : '');
       place(P, W, H);
     } else if (card.dataset.h !== String(card.offsetHeight)) place(P, W, H);
     const t = now - t0;
     // the hand
-    const c = r => [r.left + r.width / 2, r.top + Math.min(r.height / 2, 60)], u = still ? .99 : (t % 2600) / 2600; let p = null, press = 0;
-    if (R.length && s.act !== 'look') {
-      if (s.act === 'wire' && R.length > 1) {
+    const c = r => { const y = Math.max(r.top, 76), b = Math.max(y, Math.min(r.bottom, H)); return [r.left + r.width / 2, y + Math.min((b - y) / 2, s.act === 'drag' ? 1e4 : 60)]; }, u = still ? .99 : (Math.max(0, t) % 2600) / 2600; let p = null, press = 0;
+    if (R.length && !(R.length > 1 && s.act === 'wire')) {
+      line.removeAttribute('d'); const r = T ? rectOf(T) : R[0], bob = still ? 0 : 8 * Math.abs(Math.cos(u * Math.PI)), slide = s.act === 'drag' || (T && T.type === 'range'); p = c(r);
+      if (up) { const q = u < .3 ? 0 : u > .65 ? 1 : ease((u - .3) / .35); press = u > .2 && u < .75; p[1] += 12 - 30 * q; } // push the lever up
+      else if (slide) { press = u > .12 && u < .88; p[0] += Math.min(r.width * .3, 130) * Math.sin(u * 2 * Math.PI); }
+      else if (s.act === 'look') { const n = R.length, j = Math.min(n - 1, Math.floor(u * n)), w = still || n < 2 ? 1 : ease(Math.min(1, (u * n - j) / .4)), o = c(R[j]), b = c(R[(j + n - 1) % n]); p = [b[0] + (o[0] - b[0]) * w, b[1] + (o[1] - b[1]) * w + bob]; } // only points, from place to place
+      else { press = s.act === 'hold' ? u > .25 && u < .85 : u > .35 && u < .55; p[1] += press ? 0 : bob; }
+    } else if (R.length) {
         const d = path(R); if (line.getAttribute('d') !== d) line.setAttribute('d', d);
         const len = line.getTotalLength(), q = u < .2 ? 0 : u > .8 ? 1 : ease((u - .2) / .6), pt = line.getPointAtLength(len * q);
         line.style.stroke = s.c || '#dc2626'; line.style.strokeDasharray = `${len * q} ${len}`; p = [pt.x, pt.y]; press = (u > .08 && u < .2) || (u > .82 && u < .94);
-      } else { line.removeAttribute('d'); p = c(R[0]); press = s.act === 'hold' ? u > .25 && u < .85 : u > .35 && u < .55; p[1] += press || still ? 0 : 10 * Math.abs(Math.cos(u * Math.PI)); }
     } else line.removeAttribute('d');
     hand.style.opacity = p ? 1 : 0; hand.classList.toggle('press', !!press); if (p) hand.style.transform = `translate(${p[0] - 17}px,${p[1] - 5}px)`;
   }
@@ -283,7 +298,7 @@
   api.point = (at, title, say) => (at.some(a => el(a)) ? start([{ key: 'p', kind: 'look', title, why: '', scenes: [{ act: 'look', at, say }] }], { play: false, ended: 'اسألني عن أي قطعة أخرى في اللوحة.' }) : false);
   const page = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index', TR = TOURS[page];
   api.hasTour = !!TR;
-  api.tour = () => { const L = (TR || []).filter(x => el(x[0])).map(([s, act, title, say], j) => ({ key: 't' + j, kind: 'tour', title, why: '', scenes: [{ act, at: [s], say }] })); return L.length > 0 && start(L, { play: false, ended: 'جرّب بنفسك الآن. تعيد هذا الشرح متى شئت من زر «🎬 شرح الصفحة».' }); };
+  api.tour = () => { const L = [...(TR || []), ['#why', T, '📖 افهم الدائرة', 'هنا معنى كل رمز، ولماذا تغيّرت كل قيمة، والحساب الذي بُنيت عليه. اضغط أي رمز، أو غيّر شيئاً في الدائرة وراقب.']].filter(x => el(x[0])).map(([s, act, title, say], j) => ({ key: 't' + j, kind: 'tour', title, why: '', scenes: [s === '.wb-term.glow' && document.querySelectorAll(s).length > 1 ? { act: 'wire', ...Object.fromEntries([...document.querySelectorAll(s)].slice(0, 2).map((e, j) => ['ab'[j], e.dataset.t])), say } : { act, at: [s], say }] })); return L.length > 0 && start(L, { play: false, ended: 'جرّب بنفسك الآن. تعيد هذا الشرح متى شئت من زر «🎬 شرح الصفحة».' }); };
   window.Guide = api;
   document.addEventListener('click', e => { const b = e.target.closest('[data-guide]'); if (b) b.dataset.guide === 'tour' ? api.tour() : api.solve() || api.tour(); });
 

@@ -260,12 +260,14 @@
 
     pickTool('no'); render();
 
+    let lastScan = {};
     const api = {
       get program() { return fault ? (faulted ||= fault.apply(clone(prog))) : prog; },
       get fault() { return fault; },
       load(p) { prog = clone(p); render(); }, // replace the program (e.g. the matching ready-made example)
       pick(t, a) { if (t && TOOLS.some(x => x.id === t)) pickTool(t); if (a && all.includes(a)) { S.addr = a; addrEl.value = a; } }, // ready an instruction and/or an address, as if chosen by hand
       live(mem, states) {
+        lastScan = { mem, states, at: performance.now() };
         prog.forEach((r, ri) => {
           const st = states[ri], rf = refs[ri]; if (!st || !rf) return;
           r.cols.forEach((c, ci) => {
@@ -297,6 +299,7 @@
     // The assistant checks the program on screen; while a hidden fault is being looked for, only the method is offered.
     (window.COACH ||= []).push(() => (!root.isConnected || root._lad !== api || !window.ladderIssues ? [] : fault ? [{ id: 'ladfault', secret: true, exercise: true, title: 'تمرين عطل في البرنامج', think: 'ما المخرج الذي يخالف المطلوب؟ ابدأ منه وارجع إلى الخلف تلامساً بعد تلامس.', hint: 'راقب السطر وهو يعمل: أين يتوقف اللون الأخضر؟ أول تلامس لا يمر هو مكان البحث.', fix: 'قارن هذا التلامس بما يجب أن يكون: النوع (مفتوح أو مغلق) والعنوان، ثم اختر الإجابة في التمرين.' }] : ladderIssues(prog)));
     root._lad = api;
+    window.whyLad = () => ({ prog: api.program, labels, mem: lastScan.mem, states: lastScan.states, run: performance.now() - lastScan.at < 1000 }); // js/why.js
     return api;
   };
 })();

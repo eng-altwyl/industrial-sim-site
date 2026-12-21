@@ -2315,6 +2315,7 @@ span.ac-builds{cursor:default}
 .gd-line{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffffffaa)}
 .gd-hand{position:absolute;top:0;left:0;width:48px;height:56px;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4));will-change:transform}
 .gd-hand path{fill:#fff;stroke:#14213d;stroke-width:2.400;stroke-linejoin:round;transform-origin:17px 6px;transition:transform .16s}.gd-hand.press path{transform:scale(.88)}
+.gd-ring .gd-up{fill:none;stroke:#FFAE03;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
 .gd-rip{fill:#FFAE03;opacity:0;transform-origin:17px 6px}.gd-hand.press .gd-rip{animation:gdrip .5s ease-out}@keyframes gdrip{from{opacity:.75;transform:scale(.5)}to{opacity:0;transform:scale(3)}}
 .gd-card{position:absolute;top:0;left:0;margin:0;width:min(370px,calc(100% - 16px));max-height:calc(100dvh - 16px);overflow:auto;pointer-events:auto;background:#fff;color:var(--txt);border-radius:16px;padding:14px 16px 12px;border-top:5px solid var(--brand);box-shadow:0 26px 60px -14px rgba(3,12,33,.7);line-height:1.75;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .gd-card:focus{outline:none}.gd-ring .gd-val{font-size:30px}
@@ -2344,3 +2345,114 @@ span.ac-builds{cursor:default}
 .rb-big{border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #E4E4E7}.rb-big.rb-teal{box-shadow:none}
 .btn.rb-dark{border-radius:6px;background:var(--brand);border-color:var(--brand)}
 .rb-missions button.on{border-color:var(--brand);background:#F3F8FF}
+
+/* Understand the circuit (js/why.js): live chips, then meaning / reason / calculation of the open one */
+.wy{margin-top:14px;display:grid;gap:12px;min-width:0}.wy[hidden]{display:none}
+.wy:not(.card){border-top:1px solid var(--line);padding-top:14px}
+.wy h3{margin:0}.wy header p{margin:2px 0 0;color:var(--mut);font-size:.88rem}
+.wy-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wy-chips button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:5px 12px;border:1px solid var(--line-d);border-radius:10px;background:var(--card);color:var(--txt);cursor:pointer;font-size:.86rem}
+.wy-chips bdi{font-weight:800;color:#045BCC}.wy-chips b{font-weight:600;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.wy-chips button:hover{border-color:#045BCC}.wy-chips button.hi{background:#ecfdf3;border-color:#86d9a5}
+.wy-chips button[aria-pressed=true]{background:#045BCC;border-color:#045BCC;color:#fff}.wy-chips [aria-pressed=true] bdi{color:#fff}
+.wy-chips button:focus-visible{outline:3px solid #FFAE03;outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.wy-new{animation:wyNew 1.4s ease-out}}
+@keyframes wyNew{0%,30%{box-shadow:0 0 0 4px #FFAE03}100%{box-shadow:0 0 0 0 #FFAE0300}}
+.wy-out{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);min-width:0}
+.wy-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;background:#0B2545;color:#fff}
+.wy-head bdi{font-weight:800;font-size:1.1rem;color:#FFC44D}.wy-head em{font-style:normal;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.wy-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));min-height:150px}
+.wy-3 section{margin:0;padding:12px 14px;min-width:0;border-inline-start:1px solid var(--line)}.wy-3 section:first-child{border:0}
+.wy-3 h4{margin:0 0 6px;font-size:.95rem;color:#045BCC}.wy-3 p{margin:0 0 6px;font-size:.9rem;line-height:1.7}
+.wy-3 .wy-cause{display:inline-block;background:#FFF6E0;border-radius:8px;padding:2px 10px;font-weight:700}
+.wy-3 code{display:block;margin:0 0 6px;padding:6px 10px;border-radius:8px;background:var(--bg2);color:var(--txt);font-size:.84rem;white-space:normal;overflow-wrap:anywhere;text-align:left}
+@media (max-width:760px){.wy-chips{flex-wrap:nowrap;overflow-x:auto;padding:4px 4px 8px}.wy-chips button{flex:none}.wy-3 section{border-inline-start:0;border-top:1px solid var(--line)}.wy-head em{margin-inline-start:0}}
+/* The calculators' cards share the class name of the Ladder tool buttons: give them back a card's size and text */
+.card.tool{height:auto;padding:20px;font:inherit;cursor:auto}.card.tool:hover{background:var(--card);border-color:var(--line)}
+
+/* ---- lesson drawer (js/drawer.js): the lesson list hides behind a floating "course map" button ---- */
+.lesson-grid:has(>.ldr),.lab-grid:has(>.ldr),.ac:has(>.ldr){grid-template-columns:minmax(0,1fr)}
+aside.ldr.ldr{position:fixed;z-index:91;top:0;bottom:0;inset-inline-end:0;width:min(380px,92vw);max-height:none;margin:0;
+  display:block;overflow:auto;overscroll-behavior:contain;padding:0 14px 24px;border:0;border-radius:0;background:#fff;
+  border-start-start-radius:20px;border-end-start-radius:20px;box-shadow:0 0 60px -10px rgba(20,33,61,.45);
+  transform:translateX(-105%);visibility:hidden}
+aside.ldr.ldr-anim{transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+html[dir=ltr] aside.ldr.ldr{transform:translateX(105%)}
+html.ldr-open aside.ldr.ldr{transform:none;visibility:visible}
+.ldr-open aside.ldr.ldr-anim{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.ldr-bg{position:fixed;inset:0;z-index:90;background:rgba(20,33,61,.38);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+.ldr-open .ldr-bg{opacity:1;pointer-events:auto}
+.ldr-open body{overflow:hidden}
+.ldr-head{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:0 -14px 8px;padding:16px 14px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.ldr-head b{font-size:1.05rem;color:var(--brand,#045BCC)}
+.ldr-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);cursor:pointer;font-size:.9rem}
+.ldr-x:hover{background:var(--brand-l)}
+.ldr-q{grid-column:1/-1;width:100%;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);font:inherit;background:var(--bg2)}
+.ldr-q:focus{outline:none;border-color:var(--brand,#045BCC);background:#fff}
+.ldr .lessons .cur a,.ldr .lab-list button.on,.ldr button.on{box-shadow:inset 4px 0 0 var(--acc,#F79C0C)}
+.ldr-btn{position:fixed;z-index:63;bottom:20px;inset-inline-end:20px;display:flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;
+  border:0;border-radius:999px;background:var(--brand,#045BCC);color:#fff;font:inherit;cursor:pointer;
+  box-shadow:0 12px 28px -10px rgba(4,91,204,.75);transition:transform .2s,box-shadow .2s,opacity .2s}
+html[dir=rtl] .ldr-btn{padding:7px 7px 7px 16px}
+.ldr-btn:hover{transform:translateY(-2px);box-shadow:0 16px 32px -10px rgba(4,91,204,.85)}
+.ldr-btn:focus-visible{outline:3px solid var(--acc,#F79C0C);outline-offset:3px}
+.ldr-btn svg{width:42px;height:42px;transform:rotate(-90deg);flex:none}
+.ldr-btn circle{fill:none;stroke-width:3.4}
+.ldr-btn .r0{stroke:rgba(255,255,255,.22);fill:rgba(255,255,255,.1)}
+.ldr-btn .r1{stroke:var(--acc,#F79C0C);stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .6s}
+.ldr-ic{position:absolute;inset-inline-end:auto;width:42px;text-align:center;font-size:1.05rem;pointer-events:none}
+html[dir=rtl] .ldr-ic{right:7px}html[dir=ltr] .ldr-ic{left:7px}
+.ldr-tx{display:flex;flex-direction:column;line-height:1.2;text-align:start}
+.ldr-tx b{font-size:.95rem}.ldr-tx small{font-size:.75rem;opacity:.85}
+.ldr-btn.ldr-off{opacity:0;pointer-events:none;transform:translateY(12px)}
+.ldr-open .ldr-btn{opacity:0;pointer-events:none}
+@media (max-width:760px){.ldr-btn{bottom:84px;inset-inline-end:12px}.ldr-tx small{display:none}}
+@media (prefers-reduced-motion:reduce){aside.ldr.ldr,.ldr-open aside.ldr.ldr-anim,.ldr-btn,.ldr-bg{transition:none}}
+
+/* lesson track under the title (lesson.js): numbered stations of the current section */
+.ltrack{margin:6px 0 16px;padding:12px 14px 10px;border-radius:16px;background:linear-gradient(180deg,#fff,var(--bg2));border:1px solid var(--line)}
+.lt-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem}
+.lt-head>b{color:var(--txt);font-weight:700}
+.lt-now{padding:2px 10px;border-radius:999px;background:var(--brand,#045BCC);color:#fff;font-weight:600}
+.lt-now strong{font-size:1rem}
+.lt-bar{flex:1;min-width:60px;max-width:180px;height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-inline-start:auto}
+.lt-bar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.lt-head small{color:var(--green-d,#46A302);font-weight:700}
+.lt-path{list-style:none;display:flex;align-items:center;margin:0;padding:14px 6px 10px}
+.lt-path li{display:flex;align-items:center;flex:1 0 auto;scroll-snap-align:center}
+.lt-path li+li::before{content:"";flex:1;min-width:14px;height:4px;margin:0 2px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--line-d,#cbd5e1) 0 6px,transparent 6px 10px)}
+.lt-path li.ok+li::before{background:var(--ok)}
+.lt-path a{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-weight:700;font-size:.85rem;text-decoration:none;transition:transform .18s,box-shadow .18s}
+.lt-path a:hover,.lt-path a:focus-visible{transform:translateY(-3px);outline:none}
+.lt-path .todo a{background:#fff;color:var(--mut);border:2px solid var(--line-d,#cbd5e1)}
+.lt-path .todo a:hover{border-color:var(--brand,#045BCC);color:var(--brand,#045BCC)}
+.lt-path .done a{background:var(--ok);color:#fff;border:2px solid var(--ok);box-shadow:0 4px 10px -4px rgba(88,204,2,.8)}
+.lt-path .done a::after,.lt-path .cur.ok a::after{content:"✓";position:absolute;top:-5px;inset-inline-end:-5px;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--green-d,#46A302);font-size:.65rem;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lt-path .cur a{width:42px;height:42px;font-size:1.05rem;background:var(--acc,#F79C0C);color:#fff;border:3px solid #fff;box-shadow:0 0 0 3px var(--acc,#F79C0C),0 8px 18px -6px rgba(247,156,12,.9);animation:ltpulse 2.4s ease-out infinite}
+@keyframes ltpulse{0%{box-shadow:0 0 0 3px var(--acc,#F79C0C),0 0 0 3px rgba(247,156,12,.45)}70%{box-shadow:0 0 0 3px var(--acc,#F79C0C),0 0 0 14px rgba(247,156,12,0)}100%{box-shadow:0 0 0 3px var(--acc,#F79C0C),0 0 0 14px rgba(247,156,12,0)}}
+.lt-path a::before{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,4px);width:max-content;max-width:220px;padding:6px 10px;border-radius:8px;background:var(--txt);color:#fff;font-size:.75rem;font-weight:500;line-height:1.4;white-space:normal;text-align:center;opacity:0;pointer-events:none;transition:.15s;z-index:5}
+.lt-path a:hover::before,.lt-path a:focus-visible::before{opacity:1;transform:translate(-50%,0)}
+.lt-key{display:flex;gap:14px;flex-wrap:wrap;font-size:.75rem;color:var(--mut)}
+.lt-key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.lt-key .k-done::before{background:var(--ok)}.lt-key .k-cur::before{background:var(--acc,#F79C0C)}.lt-key .k-todo::before{background:#fff;border:2px solid var(--line-d,#cbd5e1);width:7px;height:7px}
+.lt-path li:first-child a::before,.lt-path li:first-child a:hover::before{left:auto;inset-inline-start:0;transform:none}
+.lt-path li:last-child a::before,.lt-path li:last-child a:hover::before{left:auto;inset-inline-end:0;transform:none}
+@media (max-width:760px){.lt-path{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-top:10px}.lt-path a::before{display:none}.lt-path li{flex:0 0 auto}.lt-path li+li::before{flex:0 0 18px}.lt-bar{max-width:none}}
+@media (prefers-reduced-motion:reduce){.lt-path .cur a{animation:none}}
+.ldr .ac-map{position:static;max-height:none;border:0;padding:0;display:block;overflow:visible;background:none}
+.ldr .lab-list{flex-direction:column;overflow:visible}.ldr .lab-list button{max-width:none;white-space:normal}
+
+/* ===== Typography: one scale for the whole site. Comes last on purpose: it settles the earlier passes above. ===== */
+:root{--fs-xs:.8rem;--fs-sm:.9rem;--fs-md:1rem;--fs-lg:1.2rem;--fs-xl:1.45rem;--fs-2xl:1.85rem}
+h1,h2,h3,h4{font-weight:700;line-height:1.45;letter-spacing:0;text-wrap:balance}
+h1{font-size:var(--fs-2xl)}h2{font-size:var(--fs-xl)}h3{font-size:var(--fs-lg)}h4{font-size:var(--fs-md)}
+p{line-height:1.75}
+small{font-size:var(--fs-xs)}
+@media (max-width:760px){h1{font-size:1.6rem}h2{font-size:1.3rem}h3{font-size:1.1rem}}
+/* Arabic letters join, so spacing between them breaks the word. */
+.pal-cat,.rb-hero-top{letter-spacing:0}
+/* Floor for small HTML labels: nothing readable below 11px (SVG drawing labels are left as drawn). */
+.el small,.out small,.out i,.addp,.panel .tl,.lab-in small,.pb small,.rd-chips i,.rd-card em,.ac-pins b{font-size:.75rem}
+.ac-pins i{font-size:.7rem}
+@media (max-width:560px){.hp-io li{font-size:.75rem}}
+@media (max-width:760px){.fl-tag,.fl-run{font-size:.75rem}}

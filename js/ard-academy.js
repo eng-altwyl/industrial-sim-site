@@ -342,6 +342,7 @@
 
   const PIN_LIST = [...Array.from({ length: 14 }, (_, i) => [i, String(i)]), ...[0, 1, 2, 3, 4, 5].map(i => [14 + i, 'A' + i])];
   function pins(st) {
+    (window.whyPins ||= {}).acStage = () => ({ st: cur.mach && st, inputs: bench.inputs, wires: C.bench(L()).wires }); // js/why.js
     $('#acPins').innerHTML = PIN_LIST.map(([p, n]) => {
       const sv = st && st.servo[p], mode = st && (st.mode[p] || (sv !== undefined ? 'out' : '')), o = st ? st.out[p] || 0 : 0; // attach() sets no pinMode
       const cls = !mode ? '' : mode === 'out' ? (sv !== undefined ? 'srv' : o >= 255 ? 'hi' : o > 0 ? 'pwm' : 'lo') : 'in';
