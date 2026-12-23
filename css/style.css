@@ -2456,3 +2456,33 @@ small{font-size:var(--fs-xs)}
 .ac-pins i{font-size:.7rem}
 @media (max-width:560px){.hp-io li{font-size:.75rem}}
 @media (max-width:760px){.fl-tag,.fl-run{font-size:.75rem}}
+/* assistant: «📖 اشرح لي الدائرة» */
+.ch-body .ch-h{font-size:var(--fs-sm);margin:12px 0 4px;color:var(--blue,#045bcc)}
+.ch-body .ch-f{display:block;direction:ltr;text-align:left;background:#f1f5f9;border-radius:8px;padding:6px 10px;margin:4px 0;font-size:.82rem;white-space:normal;overflow-wrap:anywhere}
+.ch-body .ch-ft{text-align:right;font-size:.95rem;margin:2px 0}
+.ch-body .ch-nav{display:flex;gap:8px;justify-content:flex-start;margin-top:12px;flex-wrap:wrap}
+.ch-body .ch-3{padding-inline-start:20px;margin:6px 0}.ch-body .ch-3 li{margin:3px 0}
+.ch-body .ch-sum{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.ch-body .ch-sum span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.78rem;background:#fff}
+.ch-body .ch-sum span.on{background:#dcfce7;border-color:#86efac;color:#166534}
+.ch-compact .ch-body .ch-nav{position:sticky;bottom:-10px;background:var(--card,#fff);padding:6px 0;margin:8px 0 0}
+.ch-body .ch-try{border:2px dashed #f79c0c;background:#fff7ed;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.ch-body .ch-ok{border:1px solid #86efac;background:#f0fdf4;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.ch-body .ch-no{border:1px solid #fca5a5;background:#fef2f2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+/* assistant: verdict on each move of the trainee */
+.ch-act{padding:10px 12px 0}.ch-v{border-radius:12px;padding:8px 12px;border:1px solid var(--line);background:#f8fafc}
+.ch-v b{display:block;margin-bottom:2px}.ch-v p{margin:2px 0;font-size:.88rem}
+.ch-v-ok{background:#f0fdf4;border-color:#86efac}.ch-v-no{background:#fef2f2;border-color:#fca5a5}.ch-v-warn{background:#fff7ed;border-color:#fdba74}
+.ch-bub .ch-v{margin-bottom:6px}
+.ch-body .ch-log{padding-inline-start:18px;margin:6px 0}.ch-body .ch-log li{margin:5px 0;font-size:.86rem;border-radius:8px;padding:4px 8px}
+.ch-offer{background:#eff6ff;border-color:#93c5fd}
+.ch-body .ch-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.ch-body .ch-steps span{font-size:.74rem;border-radius:999px;padding:2px 9px;background:#f1f5f9;color:#64748b}
+.ch-body .ch-steps span.on{background:#045bcc;color:#fff}
+/* assistant: the hand that shows where to press */
+.ch-hand{position:fixed;z-index:9999;transform:translate(-50%,4px);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ch-hand i{font-style:normal;font-size:34px;line-height:1;filter:drop-shadow(0 2px 3px #0005);animation:chtap 1s ease-in-out infinite}
+.ch-hand span{background:#f79c0c;color:#fff;font:700 .8rem var(--font);padding:3px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px #0003}
+.ch-aim{filter:drop-shadow(0 0 6px #f79c0c) drop-shadow(0 0 14px #f79c0ccc)}
+@keyframes chtap{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.ch-hand i{animation:none}}
