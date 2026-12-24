@@ -46,7 +46,7 @@
 
   const box = (id, x, y, w, h, t) => `<rect id="${id}" class="pbox" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="ptxt" x="${x + w / 2}" y="${y + h / 2 + 5}">${t}</text>`;
   const wire = d => `<path class="pwire" d="${d}"/>`;
-  const motor = (cy, extra = '') => `<circle cx="180" cy="${cy}" r="46" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+  const motor = (cy, extra = '') => `<circle id="pM1" cx="180" cy="${cy}" r="46" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
     <g id="fan" data-cy="${cy}" transform="translate(180 ${cy})">${[0, 60, 120].map(a => `<rect x="-4" y="-36" width="8" height="72" rx="3" fill="#cbd5e1" transform="rotate(${a})"/>`).join('')}</g>
     <text id="mtxt" class="ptxt" x="180" y="${cy + 66}"></text>${extra}`;
   const top = `<text class="ptxt" x="140" y="16">L1</text><text class="ptxt" x="180" y="16">L2</text><text class="ptxt" x="220" y="16">L3</text>

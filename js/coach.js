@@ -181,16 +181,22 @@
     // board, pressing it brings the hand there. Works on the page's board and on one inside a lesson's frame.
     const boardWin = () => { for (const x of [window, ...frames()]) try { if (x.wbBoard && x.wbBoard.parts.length) return x; } catch { /* other origin */ } return null; };
     const ptEl = (w, id) => { const [p, n] = String(id).split('.'), d = w.document; return n ? d.querySelector(`.wb-term[data-t="${CSS.escape(id)}"]`) : d.querySelector(`.board-scroll .wb-part[data-id="${CSS.escape(p)}"]`); };
+    // Pages without a board (3D PLC, air, diagram, calculators): the names are the rows of «افهم الدائرة» that know their place (el).
+    const elRows = () => { for (const x of [window, ...frames()]) try { const R = x.Why && x.Why.rows().filter(r => r.el); if (R && R.length) return { x, R }; } catch { /* loading */ } return { R: [] }; };
+    function where(id) {
+      const w = boardWin(); if (w) { const t = ptEl(w, id); return t ? { w, t } : null; }
+      const { x, R } = elRows(), r = R.find(r => r.sym === id), t = r && r.el(); return t ? { w: x, t } : null;
+    }
     function linkParts(root) {
-      const w = boardWin(); if (!w || !root) return;
-      const ids = w.wbBoard.parts.map(p => p.id).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const w = boardWin(); if (!root) return;
+      const ids = (w ? w.wbBoard.parts.map(p => p.id) : elRows().R.map(r => r.sym).filter(x => /^[A-Z]{1,3}\d/.test(x))).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); if (!ids.length) return;
       const re = new RegExp(`(^|[^A-Za-z0-9.])((?:${ids.join('|')})(?:\\.[A-Za-z0-9+]+)?)(?![A-Za-z0-9])`, 'g');
       const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement.closest('button, a, code, input, .ch-pt') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) }), L = [];
       while (tw.nextNode()) L.push(tw.currentNode);
       for (const n of L) {
         const t = n.nodeValue; re.lastIndex = 0; if (!re.test(t)) continue; re.lastIndex = 0;
         const f = document.createDocumentFragment(); let i = 0, m;
-        while ((m = re.exec(t))) { const at = m.index + m[1].length; if (!ptEl(w, m[2])) continue; f.append(t.slice(i, at)); const b = document.createElement('span'); Object.assign(b, { className: 'ch-pt', tabIndex: 0, dir: 'ltr', textContent: m[2] }); b.setAttribute('role', 'button'); b.dataset.pt = m[2]; f.append(b); i = at + m[2].length; }
+        while ((m = re.exec(t))) { const at = m.index + m[1].length; if (!where(m[2])) continue; f.append(t.slice(i, at)); const b = document.createElement('span'); Object.assign(b, { className: 'ch-pt', tabIndex: 0, dir: 'ltr', textContent: m[2] }); b.setAttribute('role', 'button'); b.dataset.pt = m[2]; f.append(b); i = at + m[2].length; }
         f.append(t.slice(i)); n.replaceWith(f);
       }
     }
@@ -305,7 +311,7 @@
     // has done nothing for 8 s on a practice step. A part that has no control of its own points to what drives it:
     // a breaker still down first, then the start button.
     function aim(w, r) {
-      if (!w || !r) return null; const k = ctlOf(w, r); if (k) return k;
+      if (!w || !r) return null; const k = ctlOf(w, r); if (k) return k; if (!r.part && r.el) return r.el();
       const d = w.document, part = r.part && d.querySelector(`.board-scroll .wb-part[data-id="${CSS.escape(r.part)}"]`);
       if (ex.task && ex.task.find) return part;
       const B = w.wbBoard; if (!B) return part;
@@ -327,6 +333,9 @@
       const clear = () => { const P = panel(), b0 = el.getBoundingClientRect();
       if (P && b0.right > P.l && b0.left < P.r && b0.bottom + 60 > P.t && b0.top < P.b) {
         const room = P.t - 80, want = Math.max(70, room - b0.height - 50); // the part, then the hand under it, above the panel
+        // shortcut: the space added at the page's end stays for the visit (taking it away would drop the part back under the panel).
+        const bd = w.document.body, short = w.scrollY + b0.top - want + w.innerHeight - w.document.documentElement.scrollHeight;
+        if (room > 120 && short > 0) bd.style.paddingBottom = (parseFloat(w.getComputedStyle(bd).paddingBottom) || 0) + short + 'px';
         if (room > 120) w.scrollBy({ top: b0.top - want, behavior: 'instant' });
       } };
       clear();
@@ -350,8 +359,8 @@
         raf = w.requestAnimationFrame(place);
       };
       place();
-      const stop = h._stop = () => { live = false; w.cancelAnimationFrame(raf); el._hand = 0; el.classList && el.classList.remove('ch-aim'); };
-      el.classList && el.classList.add('ch-aim'); el._hand = 1; setTimeout(() => { stop(); h.remove(); }, 7000); return true;
+      const stop = h._stop = () => { live = false; w.cancelAnimationFrame(raf); if (el._hand !== h) return; el._hand = 0; el.classList && el.classList.remove('ch-aim'); }; // an older hand's timer leaves a newer hand's glow alone
+      el.classList && el.classList.add('ch-aim'); el._hand = h; setTimeout(() => { stop(); h.remove(); }, 7000); return true;
     }
     function showWhere(auto) {
       const { w, R } = whyRows(), r = R[ex.i - 1], el = aim(w, r); if (!el) return false;
@@ -434,7 +443,7 @@
       const head = `<div class="ch-steps">${chip(T(`الخطوة ${i} من ${steps}`, `Step ${i} of ${steps}`), 1)}${chip(T('① الشرح', '① Explain'), ph === 'learn')}${chip(T('② التطبيق', '② Do it'), ph === 'apply')}${chip(T('③ التالي', '③ Next'), ph === 'done')}</div>${ex.done.size ? `<small class="muted">🎓 ${T('طبّقت بنفسك', 'Done yourself')}: ${ex.done.size}</small>` : ''}<b class="ch-t"><bdi dir="ltr">${esc(r.sym)}</bdi> · ${esc(r.name)} = <bdi dir="ltr">${esc(r.v)}</bdi></b>`;
       const back = `<button type="button" class="btn sm" data-ch="ex-">${T('→ السابق', '← Back')}</button>`, last = i === steps;
       const next = `<button type="button" class="btn sm pri" data-ch="ex+">${last ? T('🎉 أنهِ الشرح', '🎉 Finish') : T(`الخطوة ${i + 1} ←`, `Step ${i + 1} →`)}</button>`;
-      if (ph === 'learn' && ex.pointed !== r.id) { ex.pointed = r.id; const bw = boardWin(), dr = !r.part && r.n != null && bw && bw.wbBoard.parts.find(p => /^drive/.test(p.type)), pe = r.part ? ptEl(w, r.part) : dr ? ptEl(bw, dr.id) : w.document.querySelector(`#why [data-k="${CSS.escape(r.id)}"]`); if (pe) setTimeout(() => hand(dr ? bw : w, pe, r.part ? T(`هذا ${r.sym}`, `This is ${r.sym}`) : dr ? T(`${r.sym} تقرأه على شاشة ${dr.id}`, `Read ${r.sym} on the ${dr.id} display`) : T(`قيمة ${r.sym} هنا`, `${r.sym} is shown here`)), 250); }
+      if (ph === 'learn' && ex.pointed !== r.id) { ex.pointed = r.id; const bw = boardWin(), dr = !r.part && r.n != null && bw && bw.wbBoard.parts.find(p => /^drive/.test(p.type)), re = !r.part && r.el && r.el(), pe = r.part ? ptEl(w, r.part) : re || (dr ? ptEl(bw, dr.id) : w.document.querySelector(`#why [data-k="${CSS.escape(r.id)}"]`)); if (pe) setTimeout(() => hand(dr && !re ? bw : w, pe, r.part ? T(`هذا ${r.sym}`, `This is ${r.sym}`) : re ? T(`${r.sym} هنا`, `${r.sym} is here`) : dr ? T(`${r.sym} تقرأه على شاشة ${dr.id}`, `Read ${r.sym} on the ${dr.id} display`) : T(`قيمة ${r.sym} هنا`, `${r.sym} is shown here`)), 250); }
       if (ph === 'learn') return say(fb + flash + head + sec(T('ما معناه؟', 'What does it mean?'), r.mean()) + sec(T('لماذا قيمته الآن؟', 'Why this value now?'), r.why()) + sec(T('على أي أساس؟', 'What is it based on?'), r.calc ? r.calc() : [])
         + `<p class="ch-nav">${back}<button type="button" class="btn sm pri" data-ch="ex-try">${T('✋ فهمت، لنطبّق ←', '✋ Got it, let me do it →')}</button></p>`, 'explain');
       if (ph === 'apply') return say(fb + flash + head + `<article class="ch-try"><b>✋ ${T('دورك', 'Your turn')}: ${esc(todo(r, k, ex.task && ex.task.find))}</b><p class="muted">${T('أراقبك الآن. نفّذها في الدائرة وسأتأكد منها.', 'I am watching. Do it on the circuit and I will check it.')}</p>${ex.task && ex.task.miss > 1 ? `<p>💡 ${esc(r.why()[0] || '')}</p>` : ''}</article>`
@@ -558,11 +567,11 @@
       quiz = pool[Math.floor(Math.random() * pool.length)];
       say(`<b class="ch-t">${esc(strip(quiz.q))}</b>${quiz.a.map((a, i) => `<button type="button" class="btn sm ch-a" data-a="${i}">${esc(strip(a))}</button>`).join('')}`);
     }
-    el.addEventListener('pointerover', e => { const p = e.target.closest('.ch-pt'), w = p && boardWin(), t = w && ptEl(w, p.dataset.pt); if (t) t.classList.add('ch-aim'); });
-    el.addEventListener('pointerout', e => { const p = e.target.closest('.ch-pt'), w = p && boardWin(), t = w && ptEl(w, p.dataset.pt); if (t && !t._hand) t.classList.remove('ch-aim'); });
+    el.addEventListener('pointerover', e => { const p = e.target.closest('.ch-pt'), o = p && where(p.dataset.pt); if (o) o.t.classList.add('ch-aim'); });
+    el.addEventListener('pointerout', e => { const p = e.target.closest('.ch-pt'), o = p && where(p.dataset.pt); if (o && !o.t._hand) o.t.classList.remove('ch-aim'); });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.ch-pt')) e.target.click(); });
     el.addEventListener('click', async e => {
-      const pt = e.target.closest('.ch-pt'); if (pt) { const w = boardWin(), t = w && ptEl(w, pt.dataset.pt); if (t) hand(w, t, pt.dataset.pt); return; }
+      const pt = e.target.closest('.ch-pt'); if (pt) { const o = where(pt.dataset.pt); if (o) hand(o.w, o.t, pt.dataset.pt); return; }
       const a = e.target.closest('[data-a]');
       if (a && quiz) { const ok = +a.dataset.a === quiz.c; return say(`<b class="ch-t">${esc(strip(quiz.q))}</b><p>${ok ? '✅ <span>صحيح.</span>' : `✗ <span>الصحيح:</span> <b>${esc(strip(quiz.a[quiz.c]))}</b>`}</p><p>${esc(strip(quiz.why))}</p><button type="button" class="btn sm" data-ch="quiz">سؤال آخر</button>`); }
       const m = e.target.closest('[data-ask]'); if (m) { const f = el.querySelector('form'); f.q.value = m.textContent; return f.requestSubmit(); }

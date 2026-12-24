@@ -93,7 +93,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
   // Teaching on the page itself (js/guide.js): on every page, also inside a lesson's frame.
   if (!/admin\.html$/.test(location.pathname)) addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/guide.js?v=2971'; document.body.appendChild(s); });
   // What every symbol and number on the circuit means, and why it changed: after the page's own scripts.
-  if (!/admin\.html$/.test(location.pathname)) addEventListener('load', () => { const s = document.createElement('script'); s.src = 'js/why.js?v=2970'; document.body.appendChild(s); });
+  if (!/admin\.html$/.test(location.pathname)) addEventListener('load', () => { const s = document.createElement('script'); s.src = 'js/why.js?v=3004'; document.body.appendChild(s); });
   // ?embed=1: page shown inside a lesson frame, so no site header.
   if (params.has('embed')) { document.body.classList.add('embed'); return; }
   // Menu grouped by section so the whole header fits on one row (dropdowns), like big learning sites.
@@ -177,7 +177,7 @@ window.SYNC_KEY = k => /^(progress|lab-done|plclab-done|builder-panel(?:-files)?
     });
   }
   // The assistant (js/coach.js) is on every page except the admin panel; a page inside a lesson is watched by the lesson's own.
-  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=3001'; document.body.appendChild(s); });
+  if (here !== 'admin.html') addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'js/coach.js?v=3004'; document.body.appendChild(s); });
   if (/^(index|courses)\.html$/.test(here)) {
     const base = (document.currentScript && document.currentScript.src || 'js/common.js').replace(/common\.js.*$/, '');
     addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = base + 'welcome.js?v=2716'; document.body.appendChild(s); });
