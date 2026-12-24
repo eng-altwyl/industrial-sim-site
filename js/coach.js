@@ -165,6 +165,7 @@
   const nextStep = () => { for (const w of [window, ...frames()]) if (w.assistNext) { const s = w.assistNext(); if (s) return s; } return null; };
 
   function start() {
+    if (!window.WireStages) { const w = document.createElement('script'); w.src = base + 'wire-stages.js?v=2990'; document.body.appendChild(w); }
     const el = document.createElement('div'); el.className = 'ch';
     el.innerHTML = `<div class="ch-bub" hidden></div><section class="ch-box" hidden aria-label="المساعد الذكي"><header><b>🤖 المساعد الذكي</b><span><button type="button" class="ch-big" data-ch="big" aria-label="كبّر نافذة المساعد" title="كبّر النافذة">⌃</button> <button type="button" data-ch="x" aria-label="إغلاق">✕</button></span></header><div class="ch-act" hidden aria-live="assertive"></div><div class="ch-body" aria-live="polite"></div>
       <div class="ch-q"><button type="button" class="btn sm" data-ch="check">🔎 افحص عملي</button><button type="button" class="btn sm pri" data-ch="explain">📖 اشرح لي الدائرة</button><button type="button" class="btn sm" data-ch="log">📋 ماذا فعلت؟</button><button type="button" class="btn sm ch-teach" data-ch="teach">🎬 علّمني على الدائرة</button><button type="button" class="btn sm" data-ch="next">➡ ما الخطوة التالية؟</button><button type="button" class="btn sm" data-ch="quiz">🧠 اختبرني</button><button type="button" class="btn sm" data-ch="me">📊 تقدّمي</button></div>
@@ -196,6 +197,21 @@
     const guideOk = () => { for (const w of [window, ...frames()]) if (w.assistGuide) try { return w.assistGuide(); } catch { /* loading */ } return true; };
     // An open question «هل تريد أن أشرح…» moves from the bubble into the panel when the panel opens, so it is not lost.
     const keepOffer = () => { if (!bub.hidden && bub.querySelector('.ch-offer')) { act.innerHTML = bub.innerHTML; act.hidden = false; clearTimeout(act.t); } };
+    // Wiring taught stage by stage (js/wire-stages.js): the power circuit first, then the control circuit; each stage is
+    // explained when it starts, with how many wires are left in it, and the move from power to control is announced.
+    let lastPow = null;
+    function stageView(st, todo, k) {
+      const B = boardOf(); if (!B || !window.WireStages || st.kind !== 'wire' || !st.a) return '';
+      const of = x => WireStages.stage(x.a, x.b, B.parts), S = of(st), W = todo.filter(x => x.kind === 'wire' && x.a), pw = W.filter(x => of(x).pow).length, ct = W.length - pw;
+      let left = 0; for (const x of W) { if (of(x).key !== S.key) break; left++; }
+      const L = window.LANG === 'en' ? (a, e) => e : a => a;
+      const turn = !S.pow && lastPow === true, start = k === 1 && S.pow && ct;
+      lastPow = S.pow;
+      return `<div class="ch-steps"><span class="${S.pow ? 'on' : ''}">⚡ ${L('دائرة القدرة', 'Power circuit')} ${pw ? L(`(باقي ${pw})`, `(${pw} left)`) : '✓'}</span><span class="${S.pow ? '' : 'on'}">🎛 ${L('دائرة التحكم', 'Control circuit')} ${ct ? L(`(باقي ${ct})`, `(${ct} left)`) : '✓'}</span></div>`
+        + (start ? `<p class="ch-stage-go">🧭 ${L(`نوصل أولاً <b>دائرة القدرة</b> (${pw} سلك): المسار الذي يحمل تيار المحرك الكبير بثلاثة أوجه. بعدها <b>دائرة التحكم</b> (${ct} سلك): الدائرة التي تقرر متى يعمل المحرك ومتى يتوقف.`, `First we wire the <b>power circuit</b> (${pw} wires): the path that carries the motor's large three-phase current. Then the <b>control circuit</b> (${ct} wires): the circuit that decides when the motor runs and stops.`)}</p>` : '')
+        + (turn ? `<p class="ch-stage-go">✅ ${L('<b>اكتملت دائرة القدرة.</b> الآن نبدأ <b>دائرة التحكم</b>: تعمل على 230V وأسلاكها أرفع، وفيها الأزرار والملف واللمبات.', '<b>The power circuit is done.</b> Now the <b>control circuit</b>: it works on 230V with thinner wires, and holds the buttons, the coil and the lamps.')}</p>` : '')
+        + `<div class="ch-stage"><b>📍 ${esc(S.title)}</b><p>${esc(S.text)}</p><small class="muted">${left > 1 ? L(`باقي في هذه المرحلة ${left} أسلاك`, `${left} wires left in this stage`) : L('آخر سلك في هذه المرحلة', 'Last wire of this stage')}</small></div>`;
+    }
     function guide() {
       if (guiding() || hushed || !guideOk() || (Date.now() < introUntil && !box.hidden)) return;
       if (!box.hidden && body.dataset.mode && body.dataset.mode !== 'guide' && body.dataset.mode !== 'watch') return; // the trainee asked something: leave the answer
@@ -212,8 +228,9 @@
       const sig = 's:' + st.kind + '|' + st.text; if (sig === gSig && !box.hidden) return;
       gSig = sig; keepOffer(); box.hidden = false; bub.hidden = true;
       const ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', cut: '✂', fault: '🔥', warn: '⚠', done: '🎉' }[st.kind] || '•', k = gMax - todo.length + 1;
-      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small><b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p>${esc(st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}${FILM}`
-        : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
+      const stg = todo.length ? stageView(st, todo, k) : '';
+      say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small>${stg}<b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p${stg ? ' class="muted"' : ''}>${esc(stg ? st.why.replace(/^ناقص توصيل بين /, 'الطرفان: ') : st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}${FILM}`
+        : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}${whyRows().R.length ? `<p class="ch-nav"><button type="button" class="btn sm pri" data-ch="ex1">${window.LANG === 'en' ? '📖 Now try each symbol →' : '📖 الآن نجرّب كل رمز بيدك ←'}</button></p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
       if (phone()) { fit(); if (todo.length) [400, 1500].forEach(ms => setTimeout(showTarget, ms)); } // the board marks the place a moment later
     }
     // Phone: the guide shrinks to a short strip at the bottom, says exactly where to tap, and scrolls the glowing place
@@ -326,7 +343,7 @@
       const f = ex.flash && R.find(r => r.id === ex.flash.id), flash = f ? `<article class="ch-here"><b>⚡ ${T('تغيّر الآن', 'Changed just now')}: <bdi dir="ltr">${esc(f.sym)}</bdi> ${esc(f.name)}</b><p dir="ltr" class="ch-ft">${esc(ex.flash.from)} → <b>${esc(f.v)}</b></p>${sec(T('لماذا؟', 'Why?'), f.why())}</article>` : '';
       const steps = R.length, chip = (n, on) => `<span class="${on ? 'on' : ''}">${n}</span>`;
       if (!i) { // step 0: the circuit as a whole, in detail, before any symbol
-        glow(); const on = R.filter(r => r.on), B = w && w.wbBoard, ty = id => { const p = B && B.parts.find(x => x.id === id); return p ? p.type : ''; };
+        glow(); const unwired = wiring().filter(x => x.kind === 'wire').length, on = R.filter(r => r.on), B = w && w.wbBoard, ty = id => { const p = B && B.parts.find(x => x.id === id); return p ? p.type : ''; };
         const ids = [...new Set(R.filter(r => r.part).map(r => r.part))], of = re => ids.filter(id => re.test(ty(id)));
         const sup = of(/^supply/), qp = of(/^(mcb3|mpcb)/), qc = of(/^mcb[12]/), km = of(/^contactor/), ol = of(/^overload/), mo = of(/^motor/), dr = of(/^drive/), no = of(/^pbNO/), nc = of(/^(pbNC|estop)/), tm = of(/^timer/), rl = of(/^relay/), hl = of(/^lamp/), sn = of(/^(sensor|prox|limit|float)/);
         const J = L => L.join(T('، ', ', ')), path = L => L.filter(Boolean).join(' ← ');
@@ -354,7 +371,8 @@
           <h4 class="ch-h">${T('ما فيها الآن', 'What it holds now')}</h4><p class="ch-sum">${R.map(r => `<span class="${r.on ? 'on' : ''}"><bdi dir="ltr">${esc(r.sym)}</bdi> ${esc(r.v)}</span>`).join('')}</p>
           <p>${on.length ? T(`يعمل الآن: ${on.map(r => r.sym).join('، ')}.`, `Working now: ${on.map(r => r.sym).join(', ')}.`) : T('لا شيء يعمل الآن.', 'Nothing is working now.')}</p>
           <p class="muted">${T(`بعدها نأخذ الرموز واحداً واحداً (${steps}): أشرح لك الرمز بالتفصيل، ثم تطبّقه بيدك على الدائرة وأتأكد منه، ثم ننتقل إلى التالي.`, `Then we take the symbols one by one (${steps}): I explain each in detail, you do it yourself on the circuit and I check it, then we move on.`)}</p>
-          <p class="ch-nav"><button type="button" class="btn sm pri" data-ch="ex+">${T('ابدأ الخطوة 1 ←', 'Start step 1 →')}</button></p>`, 'explain');
+          ${unwired ? `<p class="ch-stage-go">🔌 ${T(`الدائرة غير موصولة بعد (${unwired} سلك). نوصلها معاً خطوة خطوة: <b>دائرة القدرة أولاً</b> ثم <b>دائرة التحكم</b>، وأشرح لك كل مرحلة. بعدها نجرّب كل رمز بيدك.`, `The circuit is not wired yet (${unwired} wires). We wire it together step by step: <b>the power circuit first</b>, then <b>the control circuit</b>, and I explain each stage. Then you try each symbol yourself.`)}</p>` : ''}
+          <p class="ch-nav">${unwired ? `<button type="button" class="btn sm pri" data-ch="ex-wire">${T('🔌 ابدأ توصيل دائرة القدرة ←', '🔌 Start wiring the power circuit →')}</button><button type="button" class="btn sm" data-ch="ex+">${T('تخطَّ إلى الرموز', 'Skip to the symbols')}</button>` : `<button type="button" class="btn sm pri" data-ch="ex+">${T('ابدأ الخطوة 1 ←', 'Start step 1 →')}</button>`}</p>`, 'explain');
       }
       // steps 1..N: explain the symbol, then the trainee applies it (shown first if they ask), then the next one
       const r = R[i - 1];
@@ -504,6 +522,8 @@
       if (c === 'explain' || c === 'ex0') { ex.flash = ex.fb = ex.task = null; ex.ph = 'learn'; return explain(0); }
       if (c === 'ex+' || c === 'ex-') { hand(); ex.flash = ex.fb = ex.task = null; ex.ph = 'learn'; if (c === 'ex+' && ex.i >= whyRows().R.length) { ex.ph = 'done'; return explain(); } return explain(ex.i + (c === 'ex+' ? 1 : -1)); }
       if (c === 'ex-try') return exTry();
+      if (c === 'ex-wire') { hushed = false; sessionStorage.removeItem(hushKey); gSig = ''; gMax = 0; lastPow = null; body.dataset.mode = 'guide'; return guide(); }
+      if (c === 'ex1') { ex.flash = ex.fb = ex.task = null; ex.ph = 'learn'; return explain(1); }
       if (c === 'ex-where') return void showWhere();
       if (c === 'ex-learn') { ex.task = null; ex.ph = 'learn'; return explain(); }
       if (c === 'ex-skip') { ex.task = null; ex.ph = 'done'; ex.fb = null; return explain(); }
