@@ -177,11 +177,29 @@
     // Phone: the panel is always a short strip that leaves the circuit visible; ⌃ opens it in full until it is closed.
     const phone = () => matchMedia('(max-width:760px)').matches; let big = false;
     const fit = () => box.classList.toggle('ch-compact', phone() && !big);
-    const say = (html, mode = '') => { body.innerHTML = html; body.scrollTop = 0; body.dataset.mode = mode; fit(); }; // mode 'watch': a new mistake replaces this text by itself
+    // Every part or terminal the assistant names (K1, Q1.2) is a link to the circuit: pointing at it lights it on the
+    // board, pressing it brings the hand there. Works on the page's board and on one inside a lesson's frame.
+    const boardWin = () => { for (const x of [window, ...frames()]) try { if (x.wbBoard && x.wbBoard.parts.length) return x; } catch { /* other origin */ } return null; };
+    const ptEl = (w, id) => { const [p, n] = String(id).split('.'), d = w.document; return n ? d.querySelector(`.wb-term[data-t="${CSS.escape(id)}"]`) : d.querySelector(`.board-scroll .wb-part[data-id="${CSS.escape(p)}"]`); };
+    function linkParts(root) {
+      const w = boardWin(); if (!w || !root) return;
+      const ids = w.wbBoard.parts.map(p => p.id).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const re = new RegExp(`(^|[^A-Za-z0-9.])((?:${ids.join('|')})(?:\\.[A-Za-z0-9+]+)?)(?![A-Za-z0-9])`, 'g');
+      const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement.closest('button, a, code, input, .ch-pt') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) }), L = [];
+      while (tw.nextNode()) L.push(tw.currentNode);
+      for (const n of L) {
+        const t = n.nodeValue; re.lastIndex = 0; if (!re.test(t)) continue; re.lastIndex = 0;
+        const f = document.createDocumentFragment(); let i = 0, m;
+        while ((m = re.exec(t))) { const at = m.index + m[1].length; if (!ptEl(w, m[2])) continue; f.append(t.slice(i, at)); const b = document.createElement('span'); Object.assign(b, { className: 'ch-pt', tabIndex: 0, dir: 'ltr', textContent: m[2] }); b.setAttribute('role', 'button'); b.dataset.pt = m[2]; f.append(b); i = at + m[2].length; }
+        f.append(t.slice(i)); n.replaceWith(f);
+      }
+    }
+    const say = (html, mode = '') => { body.innerHTML = html; linkParts(body); body.scrollTop = 0; body.dataset.mode = mode; fit(); }; // mode 'watch': a new mistake replaces this text by itself
     const watched = () => [window, ...frames()].some(w => (w.COACH || []).length) || !!document.querySelector('#quiz');
     const bubble = (t, b) => { if (!box.hidden || guiding()) return; bub.innerHTML = `<p>${esc(t)}</p>${b ? `<button type="button" class="btn sm pri" data-ch="check">${esc(b)}</button>` : ''}<button type="button" class="linkish" data-ch="hush">إخفاء</button>`; bub.hidden = false; clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), 12000); };
     // A page introduces itself (html it builds from its own data): the panel opens, explains, and closes by itself
     // unless the student is reading it (pointer or focus inside); «فهمت» closes it at once.
+    const act = el.querySelector('.ch-act');
     window.coachShow = (html, ms = 25000, ok = '✓ فهمت، لنبدأ') => {
       keepOffer(); box.hidden = false; bub.hidden = true; say(html + `<p><button type="button" class="btn sm pri" data-ch="x">${esc(ok)}</button></p>`);
       clearTimeout(box.t); const shut = () => (box.matches(':hover') || box.contains(document.activeElement) ? (box.t = setTimeout(shut, 5000)) : (box.hidden = true)); box.t = setTimeout(shut, ms);
@@ -196,7 +214,7 @@
     const introUntil = window.coachIntro ? Date.now() + 12000 : 0;
     const guideOk = () => { for (const w of [window, ...frames()]) if (w.assistGuide) try { return w.assistGuide(); } catch { /* loading */ } return true; };
     // An open question «هل تريد أن أشرح…» moves from the bubble into the panel when the panel opens, so it is not lost.
-    const keepOffer = () => { if (!bub.hidden && bub.querySelector('.ch-offer')) { act.innerHTML = bub.innerHTML; act.hidden = false; clearTimeout(act.t); } };
+    function keepOffer() { if (!bub.hidden && bub.querySelector('.ch-offer')) { act.innerHTML = bub.innerHTML; act.hidden = false; clearTimeout(act.t); } }
     // Wiring taught stage by stage (js/wire-stages.js): the power circuit first, then the control circuit; each stage is
     // explained when it starts, with how many wires are left in it, and the move from power to control is announced.
     let lastPow = null;
@@ -229,6 +247,7 @@
       gSig = sig; keepOffer(); box.hidden = false; bub.hidden = true;
       const ic = { wire: '🔌', add: '➕', do: '👆', open: '🔎', cut: '✂', fault: '🔥', warn: '⚠', done: '🎉' }[st.kind] || '•', k = gMax - todo.length + 1;
       const stg = todo.length ? stageView(st, todo, k) : '';
+      if (stg && st.a) setTimeout(() => { const w = boardWin(), t = w && ptEl(w, st.a); if (t) hand(w, t, window.LANG === 'en' ? `Start here: ${st.a}` : `ابدأ من هنا: ${st.a}`); }, 500);
       say(todo.length ? `<small class="muted">الخطوة ${k} من ${gMax}</small>${stg}<b class="ch-t">${ic} ${esc(st.text)}</b>${st.why ? `<p${stg ? ' class="muted"' : ''}>${esc(stg ? st.why.replace(/^ناقص توصيل بين /, 'الطرفان: ') : st.why).split(String.fromCharCode(10)).join('<br>')}</p>` : ''}${phone() ? `<p class="ch-tap">👆 ${esc(tapHint(st))}</p>` : '<p class="muted">✨ الجزء المطلوب يومض الآن. نفّذ الخطوة وأنا أتابعك وأنتقل معك للتالية، وإذا أخطأت أريك مكان الخطأ.</p>'}${FILM}`
         : `<p>🎉 <b>${esc(st.text)}</b></p>${st.why ? `<p>${esc(st.why)}</p>` : ''}${whyRows().R.length ? `<p class="ch-nav"><button type="button" class="btn sm pri" data-ch="ex1">${window.LANG === 'en' ? '📖 Now try each symbol →' : '📖 الآن نجرّب كل رمز بيدك ←'}</button></p>` : ''}<p class="muted">ما زلت أراقب: إذا غيّرت شيئاً وأخطأت أخبرك فوراً.</p>`, 'guide');
       if (phone()) { fit(); if (todo.length) [400, 1500].forEach(ms => setTimeout(showTarget, ms)); } // the board marks the place a moment later
@@ -300,7 +319,7 @@
       const b0 = el.getBoundingClientRect(); if (b0.top < 70 || b0.bottom > w.innerHeight - 60) w.scrollTo({ top: w.scrollY + b0.top - w.innerHeight * 0.35 });
       const b = el.getBoundingClientRect(), h = w.document.createElement('div'); h.className = 'ch-hand'; h.setAttribute('aria-hidden', 'true');
       h.innerHTML = `<i>👆</i><span>${esc(say || T('اضغط هنا', 'Press here'))}</span>`; h.style.left = Math.min(Math.max(b.left + b.width / 2, 90), w.innerWidth - 90) + 'px'; h.querySelector('i').style.marginInlineStart = '0'; h.style.top = b.bottom + 'px';
-      w.document.body.appendChild(h); el.classList && el.classList.add('ch-aim'); setTimeout(() => { h.remove(); el.classList && el.classList.remove('ch-aim'); }, 7000); return true;
+      w.document.body.appendChild(h); el.classList && el.classList.add('ch-aim'); el._hand = 1; setTimeout(() => { h.remove(); el._hand = 0; el.classList && el.classList.remove('ch-aim'); }, 7000); return true;
     }
     function showWhere(auto) {
       const { w, R } = whyRows(), r = R[ex.i - 1], el = aim(w, r); if (!el) return false;
@@ -338,6 +357,7 @@
     }
     function explain(i = ex.i) {
       const { w, R } = whyRows(); ex.w = w;
+      if (!R.length && performance.now() < 9000) { say(T('<p>⏳ جارٍ تحميل الدائرة…</p>', '<p>⏳ Loading the circuit…</p>'), 'explain'); return void setTimeout(() => body.dataset.mode === 'explain' && explain(i), 700); }
       if (!R.length) { glow(); return say(T('<p>📖 <span>لا أرى دائرة في هذه الصفحة الآن.</span></p><p class="muted">افتح أي محاكٍ أو مثالاً داخل درس، ثم اضغط «📖 اشرح لي الدائرة» وسأمرّ معك على كل رمز فيها: ما هو، ولماذا قيمته الآن، وكيف تُحسب.</p><p><a href="classic.html">لوحة التحكم الكلاسيكي ←</a></p>', '<p>📖 <span>I see no circuit on this page now.</span></p><p class="muted">Open any simulator or an example inside a lesson, then press “📖 Explain the circuit” and I will take you through every symbol: what it is, why it has this value now and how it is worked out.</p><p><a href="classic.html">Classic control panel ←</a></p>'), 'explain'); }
       ex.i = i = Math.max(0, Math.min(i, R.length)); R.forEach(r => ex.vals.has(r.id) || ex.vals.set(r.id, r.v));
       const f = ex.flash && R.find(r => r.id === ex.flash.id), flash = f ? `<article class="ch-here"><b>⚡ ${T('تغيّر الآن', 'Changed just now')}: <bdi dir="ltr">${esc(f.sym)}</bdi> ${esc(f.name)}</b><p dir="ltr" class="ch-ft">${esc(ex.flash.from)} → <b>${esc(f.v)}</b></p>${sec(T('لماذا؟', 'Why?'), f.why())}</article>` : '';
@@ -382,6 +402,7 @@
       const head = `<div class="ch-steps">${chip(T(`الخطوة ${i} من ${steps}`, `Step ${i} of ${steps}`), 1)}${chip(T('① الشرح', '① Explain'), ph === 'learn')}${chip(T('② التطبيق', '② Do it'), ph === 'apply')}${chip(T('③ التالي', '③ Next'), ph === 'done')}</div>${ex.done.size ? `<small class="muted">🎓 ${T('طبّقت بنفسك', 'Done yourself')}: ${ex.done.size}</small>` : ''}<b class="ch-t"><bdi dir="ltr">${esc(r.sym)}</bdi> · ${esc(r.name)} = <bdi dir="ltr">${esc(r.v)}</bdi></b>`;
       const back = `<button type="button" class="btn sm" data-ch="ex-">${T('→ السابق', '← Back')}</button>`, last = i === steps;
       const next = `<button type="button" class="btn sm pri" data-ch="ex+">${last ? T('🎉 أنهِ الشرح', '🎉 Finish') : T(`الخطوة ${i + 1} ←`, `Step ${i + 1} →`)}</button>`;
+      if (ph === 'learn' && ex.pointed !== r.id) { ex.pointed = r.id; const bw = boardWin(), dr = !r.part && r.n != null && bw && bw.wbBoard.parts.find(p => /^drive/.test(p.type)), pe = r.part ? ptEl(w, r.part) : dr ? ptEl(bw, dr.id) : w.document.querySelector(`#why [data-k="${CSS.escape(r.id)}"]`); if (pe) setTimeout(() => hand(dr ? bw : w, pe, r.part ? T(`هذا ${r.sym}`, `This is ${r.sym}`) : dr ? T(`${r.sym} تقرأه على شاشة ${dr.id}`, `Read ${r.sym} on the ${dr.id} display`) : T(`قيمة ${r.sym} هنا`, `${r.sym} is shown here`)), 250); }
       if (ph === 'learn') return say(fb + flash + head + sec(T('ما معناه؟', 'What does it mean?'), r.mean()) + sec(T('لماذا قيمته الآن؟', 'Why this value now?'), r.why()) + sec(T('على أي أساس؟', 'What is it based on?'), r.calc ? r.calc() : [])
         + `<p class="ch-nav">${back}<button type="button" class="btn sm pri" data-ch="ex-try">${T('✋ فهمت، لنطبّق ←', '✋ Got it, let me do it →')}</button></p>`, 'explain');
       if (ph === 'apply') return say(fb + flash + head + `<article class="ch-try"><b>✋ ${T('دورك', 'Your turn')}: ${esc(todo(r, k, ex.task && ex.task.find))}</b><p class="muted">${T('أراقبك الآن. نفّذها في الدائرة وسأتأكد منها.', 'I am watching. Do it on the circuit and I will check it.')}</p>${ex.task && ex.task.miss > 1 ? `<p>💡 ${esc(r.why()[0] || '')}</p>` : ''}</article>`
@@ -403,7 +424,7 @@
     // mistake is wrong (said at once, with the question to think about); one that removes a mistake or completes a
     // wiring step is right; anything else is described with what it changed and why. Changes the circuit makes by itself
     // (a timer, a motor speeding up) are told apart from the trainee's own. All moves are kept in «📋 ماذا فعلت؟».
-    const act = el.querySelector('.ch-act'), LOG = []; let snap = null, touched = 0;
+    const LOG = []; let snap = null, touched = 0;
     const boardOf = () => { for (const w of [window, ...frames()]) try { if (w.wbBoard && w.wbBoard.parts) return w.wbBoard; } catch { /* other origin */ } return null; };
     const binary = r => r.n === undefined || r.n === 0 || r.n === 1; // a state, not a measurement that drifts
     function take() {
@@ -431,7 +452,7 @@
       const what = moves.join('، '), effect = then.length ? T(`فتغيّر بسببه: ${then.map(r => `${r.sym} = ${r.v}`).join('، ')}.`, `Because of it: ${then.map(r => `${r.sym} = ${r.v}`).join(', ')}.`) : '';
       let v;
       if (neu.length) { const x = neu[0]; neu.forEach(y => told.add(y.id)); level[x.id] = Math.max(level[x.id] || 0, 0);
-        v = { k: 'no', t: T('✗ أخطأت', '✗ That is a mistake'), what, msg: x.title, more: x.think || x.hint || '', id: x.id }; }
+        const nw = [...now.wires].find(k => !was.wires.has(k)); v = { k: 'no', t: T('✗ أخطأت', '✗ That is a mistake'), what, msg: x.title, more: x.think || x.hint || '', id: x.id, at2: nw ? nw.split('~')[0] : lead && lead.part }; }
       else if (lost) v = { k: 'warn', t: T('⚠ انتبه', '⚠ Careful'), what, msg: T(`هذا أرجع خطوة كانت تمت: ${now.todo[0].text}`, `This undid a finished step: ${now.todo[0].text}`), more: now.todo[0].why || '' };
       else if (gone.length) v = { k: 'ok', t: T('✅ أحسنت، صحّحت الخطأ', '✅ Well done, you fixed the mistake'), what, msg: gone[0].title, more: '' };
       else if (step) v = { k: 'ok', t: T('✅ صحيح', '✅ Correct'), what, msg: now.todo[0] ? T(`الخطوة التالية: ${now.todo[0].text}`, `Next step: ${now.todo[0].text}`) : T('اكتمل التوصيل.', 'The wiring is complete.'), more: '' };
@@ -441,9 +462,10 @@
     const card = v => `<div class="ch-v ch-v-${v.k}"><b>${esc(v.t)}</b><p>${esc(v.what)}.</p>${v.msg ? `<p>${esc(v.msg)}</p>` : ''}${v.more ? `<p class="muted">🤔 ${esc(v.more)}</p>` : ''}${v.k === 'no' ? `<p><button type="button" class="btn sm" data-ch="check">${T('💡 ساعدني أصححه', '💡 Help me fix it')}</button></p>` : ''}</div>`;
     function show(v) {
       if (body.dataset.mode === 'explain' && (ex.task || v.k === 'info' || v.plain)) return; // the explanation already tells this one
-      if (!box.hidden) { act.innerHTML = card(v); act.hidden = false; clearTimeout(act.t); if (v.k !== 'no') act.t = setTimeout(() => (act.hidden = true), 9000); if (v.k === 'no') body.dataset.id = v.id; return; }
+      if (v.k === 'no' && v.at2) setTimeout(() => { const w = boardWin(), t = w && ptEl(w, v.at2); if (t) hand(w, t, T('هنا الخطأ', 'The mistake is here')); }, 300);
+      if (!box.hidden) { act.innerHTML = card(v); linkParts(act); act.hidden = false; clearTimeout(act.t); if (v.k !== 'no') act.t = setTimeout(() => (act.hidden = true), 9000); if (v.k === 'no') body.dataset.id = v.id; return; }
       if (v.k === 'info' || guiding()) return;
-      bub.innerHTML = card(v) + `<button type="button" class="linkish" data-ch="hush">${T('إخفاء', 'Hide')}</button>`; bub.hidden = false; dot.hidden = v.k !== 'no';
+      bub.innerHTML = card(v) + `<button type="button" class="linkish" data-ch="hush">${T('إخفاء', 'Hide')}</button>`; linkParts(bub); bub.hidden = false; dot.hidden = v.k !== 'no';
       clearTimeout(bub.t); bub.t = setTimeout(() => (bub.hidden = true), v.k === 'no' ? 15000 : 4000);
     }
     const logHtml = () => `<b class="ch-t">📋 ${T('ما فعلته في هذه الصفحة', 'What you did on this page')}</b>` + (LOG.length ? `<p class="muted">${T(`${LOG.filter(v => v.k === 'ok').length} صحيح · ${LOG.filter(v => v.k === 'no').length} خطأ · ${LOG.filter(v => v.k === 'warn').length} تنبيه`, `${LOG.filter(v => v.k === 'ok').length} right · ${LOG.filter(v => v.k === 'no').length} wrong · ${LOG.filter(v => v.k === 'warn').length} warnings`)}</p><ol class="ch-log">${LOG.map(v => `<li class="ch-v-${v.k}"><b>${esc(v.t)}</b> ${esc(v.what)}${v.msg ? ` — ${esc(v.msg)}` : ''} <small class="muted">${ago(v.at)}</small></li>`).join('')}</ol>` : `<p>${T('لم تفعل شيئاً في الدائرة بعد. ابدأ، وسأخبرك عن كل خطوة: صحيحة أم خطأ، ولماذا.', 'You have not done anything on the circuit yet. Start, and I will tell you about every step: right or wrong, and why.')}</p>`);
@@ -504,7 +526,11 @@
       quiz = pool[Math.floor(Math.random() * pool.length)];
       say(`<b class="ch-t">${esc(strip(quiz.q))}</b>${quiz.a.map((a, i) => `<button type="button" class="btn sm ch-a" data-a="${i}">${esc(strip(a))}</button>`).join('')}`);
     }
+    el.addEventListener('pointerover', e => { const p = e.target.closest('.ch-pt'), w = p && boardWin(), t = w && ptEl(w, p.dataset.pt); if (t) t.classList.add('ch-aim'); });
+    el.addEventListener('pointerout', e => { const p = e.target.closest('.ch-pt'), w = p && boardWin(), t = w && ptEl(w, p.dataset.pt); if (t && !t._hand) t.classList.remove('ch-aim'); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.ch-pt')) e.target.click(); });
     el.addEventListener('click', async e => {
+      const pt = e.target.closest('.ch-pt'); if (pt) { const w = boardWin(), t = w && ptEl(w, pt.dataset.pt); if (t) hand(w, t, pt.dataset.pt); return; }
       const a = e.target.closest('[data-a]');
       if (a && quiz) { const ok = +a.dataset.a === quiz.c; return say(`<b class="ch-t">${esc(strip(quiz.q))}</b><p>${ok ? '✅ <span>صحيح.</span>' : `✗ <span>الصحيح:</span> <b>${esc(strip(quiz.a[quiz.c]))}</b>`}</p><p>${esc(strip(quiz.why))}</p><button type="button" class="btn sm" data-ch="quiz">سؤال آخر</button>`); }
       const m = e.target.closest('[data-ask]'); if (m) { const f = el.querySelector('form'); f.q.value = m.textContent; return f.requestSubmit(); }

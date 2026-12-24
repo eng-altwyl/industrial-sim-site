@@ -2488,3 +2488,7 @@ small{font-size:var(--fs-xs)}
 @media (prefers-reduced-motion:reduce){.ch-hand i{animation:none}}
 .ch-body .ch-stage{border-inline-start:4px solid #045bcc;background:#eff6ff;border-radius:10px;padding:8px 12px;margin:0 0 10px}
 .ch-body .ch-stage p{margin:4px 0;font-size:.88rem}.ch-body .ch-stage-go{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:8px 12px;font-size:.88rem}
+/* names of parts in the assistant's text: point to light them on the board, press to bring the hand */
+.ch-pt{display:inline-block;font-weight:700;color:#045bcc;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:0 5px;margin:0 1px;cursor:pointer;line-height:1.5;unicode-bidi:isolate}
+.ch-pt:hover,.ch-pt:focus-visible{background:#f79c0c;border-color:#f79c0c;color:#fff;outline:none}
+.wb-term.ch-aim{filter:drop-shadow(0 0 5px #f79c0c) drop-shadow(0 0 12px #f79c0c)}
