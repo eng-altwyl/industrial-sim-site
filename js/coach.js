@@ -313,13 +313,45 @@
       const go = B.parts.find(p => /^pbNO/.test(p.type));
       const t = down || go; return t ? d.querySelector(`.board-scroll .wb-part[data-id="${t.id}"] [data-ctl]`) : part;
     }
+    // The hand sits on the part itself: the board's own scroll area and the page are scrolled so the part is in view and
+    // clear of the assistant panel, then the hand follows the part (page scroll, board scroll, zoom) until it goes.
     function hand(w, el, say) {
-      [window, ...frames()].forEach(x => { try { x.document.querySelectorAll('.ch-hand').forEach(e => e.remove()); } catch { /* other origin */ } });
-      if (!w || !el) return false;
-      const b0 = el.getBoundingClientRect(); if (b0.top < 70 || b0.bottom > w.innerHeight - 60) w.scrollTo({ top: w.scrollY + b0.top - w.innerHeight * 0.35 });
-      const b = el.getBoundingClientRect(), h = w.document.createElement('div'); h.className = 'ch-hand'; h.setAttribute('aria-hidden', 'true');
-      h.innerHTML = `<i>👆</i><span>${esc(say || T('اضغط هنا', 'Press here'))}</span>`; h.style.left = Math.min(Math.max(b.left + b.width / 2, 90), w.innerWidth - 90) + 'px'; h.querySelector('i').style.marginInlineStart = '0'; h.style.top = b.bottom + 'px';
-      w.document.body.appendChild(h); el.classList && el.classList.add('ch-aim'); el._hand = 1; setTimeout(() => { h.remove(); el._hand = 0; el.classList && el.classList.remove('ch-aim'); }, 7000); return true;
+      [window, ...frames()].forEach(x => { try { x.document.querySelectorAll('.ch-hand').forEach(e => { e._stop && e._stop(); e.remove(); }); } catch { /* other origin */ } });
+      if (!w || !el || !el.isConnected) return false;
+      try { if (w !== window && w.frameElement) w.frameElement.scrollIntoView({ block: 'nearest', behavior: 'instant' }); } catch { /* other origin */ }
+      const clip = el.closest('.board-scroll'), inView = () => { if (!clip) return true; const c = clip.getBoundingClientRect(), b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return x > c.left && x < c.right && y > c.top && y < c.bottom; };
+      if (!inView() && w.wbBoard && w.wbBoard.fit) w.wbBoard.fit(); // the board is zoomed in elsewhere: show it whole so the part is on it
+      (clip && !inView() ? el : clip || el).scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      if (clip) { const c = clip.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.top < 70 || b.bottom > w.innerHeight - 20) w.scrollBy({ top: b.top - Math.max(70, (w.innerHeight - b.height) / 2), behavior: 'instant' }); void c; }
+      const panel = () => { const p = box.hidden ? null : box.getBoundingClientRect(); if (!p) return null; let ox = 0, oy = 0; try { if (w !== window) { const f = w.frameElement.getBoundingClientRect(); ox = f.left; oy = f.top; } } catch { /* other origin */ } return { l: p.left - ox, r: p.right - ox, t: p.top - oy, b: p.bottom - oy }; };
+      const clear = () => { const P = panel(), b0 = el.getBoundingClientRect();
+      if (P && b0.right > P.l && b0.left < P.r && b0.bottom + 60 > P.t && b0.top < P.b) {
+        const room = P.t - 80, want = Math.max(70, room - b0.height - 50); // the part, then the hand under it, above the panel
+        if (room > 120) w.scrollBy({ top: b0.top - want, behavior: 'instant' });
+      } };
+      clear();
+      const covered = () => { const b = el.getBoundingClientRect(), t = w.document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && !(t === el || el.contains(t) || t.closest('.wb-part') === el.closest('.wb-part') || box.contains(t) || bub.contains(t)); };
+      const svg = el.ownerSVGElement || el.closest('svg');
+      if (clip && svg && w.wbBoard && w.wbBoard.focusOn && covered()) { // something (the zoom buttons) sits on it: bring it to the middle of the board
+        const b = el.getBoundingClientRect(), m = svg.getScreenCTM(); if (m) { const p = new DOMPoint(b.left + b.width / 2, b.top + b.height / 2).matrixTransform(m.inverse()); w.wbBoard.focusOn([{ x: p.x, y: p.y }]); clear(); }
+      }
+      const h = w.document.createElement('div'); h.className = 'ch-hand'; h.setAttribute('aria-hidden', 'true');
+      h.innerHTML = `<i>👆</i><span>${esc(say || T('اضغط هنا', 'Press here'))}</span>`; w.document.body.appendChild(h);
+      const lab = h.querySelector('span');
+      let live = true, raf = 0;
+      const place = () => {
+        if (!live) return;
+        const b = el.getBoundingClientRect(), x = b.left + b.width / 2, below = b.bottom + 70 < w.innerHeight;
+        h.hidden = !el.isConnected || b.width + b.height === 0;
+        h.classList.toggle('up', !below); h.querySelector('i').textContent = below ? '👆' : '👇';
+        const ty = below ? b.bottom : b.top - h.offsetHeight; h.style.left = x + 'px'; h.style.top = ty + 'px';
+        const f = h.querySelector('i').getBoundingClientRect(), dx = x - (f.left + f.width / 2); if (Math.abs(dx) > 1) h.style.left = x + dx + 'px'; // a scrollbar on the left (RTL pages) shifts fixed boxes
+        const lw = lab.offsetWidth / 2, shift = Math.min(0, w.innerWidth - 8 - (x + lw)) + Math.max(0, 8 - (x - lw)); lab.style.transform = `translateX(${shift}px)`; // keep the label on screen, the finger on the part
+        raf = w.requestAnimationFrame(place);
+      };
+      place();
+      const stop = h._stop = () => { live = false; w.cancelAnimationFrame(raf); el._hand = 0; el.classList && el.classList.remove('ch-aim'); };
+      el.classList && el.classList.add('ch-aim'); el._hand = 1; setTimeout(() => { stop(); h.remove(); }, 7000); return true;
     }
     function showWhere(auto) {
       const { w, R } = whyRows(), r = R[ex.i - 1], el = aim(w, r); if (!el) return false;

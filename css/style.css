@@ -2492,3 +2492,4 @@ small{font-size:var(--fs-xs)}
 .ch-pt{display:inline-block;font-weight:700;color:#045bcc;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:0 5px;margin:0 1px;cursor:pointer;line-height:1.5;unicode-bidi:isolate}
 .ch-pt:hover,.ch-pt:focus-visible{background:#f79c0c;border-color:#f79c0c;color:#fff;outline:none}
 .wb-term.ch-aim{filter:drop-shadow(0 0 5px #f79c0c) drop-shadow(0 0 12px #f79c0c)}
+.ch-hand.up{flex-direction:column-reverse;transform:translate(-50%,-4px)}
